@@ -69,6 +69,7 @@ function SettingsPageInner() {
     [mode, defaultCurrency],
   );
 
+  if(section !== 'security') return <main className="p-8"><h2 className="text-xl font-semibold">Settings is not available yet</h2><p className="mt-3">Only Login &amp; security is enabled in this checkpoint.</p><button className="mt-4 text-primary" onClick={()=>go('security')}>Open security settings</button></main>;
   const panel: Record<SettingsSection, ReactNode> = {
     overview: <SettingsOverview onSelect={go} />,
     profile: <ProfileForm />,

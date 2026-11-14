@@ -1,5 +1,6 @@
 'use client';
 
+import { VerificationCard } from './verification-card';
 import { PasswordForm } from './password-form';
 import { SessionsCard } from './sessions-card';
 import { SettingsPanelHead } from './settings-panel-head';
@@ -18,6 +19,7 @@ export function SecurityPanel() {
         description={t('description')}
       />
       <div className="space-y-4">
+        <VerificationCard />
         <PasswordForm />
         <SessionsCard />
       </div>

@@ -21,7 +21,9 @@ final class SessionIdentityFilter extends OncePerRequestFilter {
                 Object issued=session.getAttribute("WC_AUTH_AT");
                 if(!(issued instanceof Long at)||at>System.currentTimeMillis()||System.currentTimeMillis()-at>=604800000L)
                     throw new SessionService.InvalidCredentials();
-                var view=sessions.view(UUID.fromString(id));request.setAttribute("WC_AUTH_VIEW",view);
+                var view=sessions.view(UUID.fromString(id));
+                if(!view.credentialVersion().equals(session.getAttribute("WC_CREDENTIAL_VERSION")))throw new SessionService.InvalidCredentials();
+                request.setAttribute("WC_AUTH_VIEW",view);
                 var context=SecurityContextHolder.createEmptyContext();
                 context.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(id,null,List.of()));
                 SecurityContextHolder.setContext(context);

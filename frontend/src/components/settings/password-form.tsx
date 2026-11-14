@@ -62,6 +62,7 @@ export function PasswordForm() {
       setNext('');
       setConfirm('');
       toast.success(t('passwordUpdated'));
+      window.location.href = '/login';
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Unknown error';
       toast.error(msg);

@@ -19,8 +19,7 @@ public final class SignupService {
     }
     public UserResponse signup(SignupRequest input) {
         // BCrypt's byte limit is stricter than the character limit for Unicode.
-        if(input.password().length()<8||input.password().getBytes(StandardCharsets.UTF_8).length>72)
-            throw new InvalidPassword();
+        PasswordPolicy.validate(input.password());
         // Expensive hashing happens before opening a database transaction.
         String hash=encoder.encode(input.password());
         return transactions.execute(status->{

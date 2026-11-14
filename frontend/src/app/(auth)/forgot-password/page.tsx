@@ -1,5 +1,6 @@
 "use client";
 
+import { useHydrated } from "@/hooks/use-hydrated";
 import { useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
@@ -17,6 +18,7 @@ import {
 import { MessageSquare, CheckCircle, ArrowLeft } from "lucide-react";
 
 export default function ForgotPasswordPage() {
+  const ready = useHydrated();
   const t = useTranslations("ForgotPasswordPage");
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -29,9 +31,7 @@ export default function ForgotPasswordPage() {
     setLoading(true);
 
     const { error } = await authClient.requestPasswordReset({
-      email,
-      redirectTo: `${window.location.origin}/reset-password`,
-    });
+      email,    });
 
     if (error) {
       setError(error.message ?? 'Unable to request a password reset.');
@@ -103,6 +103,8 @@ export default function ForgotPasswordPage() {
                 {t("emailLabel")}
               </Label>
               <Input
+                disabled={!ready || loading}
+                maxLength={254}
                 id="email"
                 type="email"
                 placeholder={t("emailPlaceholder")}
@@ -115,7 +117,7 @@ export default function ForgotPasswordPage() {
 
             <Button
               type="submit"
-              disabled={loading}
+              disabled={!ready || loading}
               className="mt-2 h-10 w-full bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
             >
               {loading ? t("sending") : t("sendLink")}

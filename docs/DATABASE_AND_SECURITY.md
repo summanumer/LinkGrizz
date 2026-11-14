@@ -182,3 +182,15 @@ Login clears WC_CSRF; the adapter obtains a fresh token before subsequent writes
 Logout removes the persisted session and cookie. Anonymous auth reads return401.
 The UI and Next server layout both consult Java; no cookie-presence-only authorization.
 Business endpoints remain denied until their own modules migrate. See checkpoints/CP05.md.
+
+## CP06 simplified implementation
+Recovery/reset, verification, current-password change and revoke-all are implemented.
+BCrypt/current8-character policy unchanged. Existing identity.verification_tokens
+stores only digests of random single-use links (30min reset/24h verification).
+Existing password_credentials.updated_at is also a session version; updating it
+invalidates all sessions even if an in-flight request saves an old one. It must
+therefore change on credential changes and revoke-all. Version is not exposed in JSON.
+Identity/profile email is unchanged in this checkpoint; no email-change endpoint.
+Verification updates identity.users.email_verified, reflected by trusted auth-context.
+Local/test capture writes ignored private runtime files; SMTP remains unimplemented.
+Non-local profiles fail mail operations safely. See checkpoints/CP06.md.

@@ -1,4 +1,12 @@
 {
+  "SecurityVerification": {
+  "title": "Verificación de correo",
+  "verified": "Verificado",
+  "unverified": "Sin verificar",
+  "send": "Enviar verificación",
+  "sending": "Preparando…",
+  "prepared": "Se han preparado las instrucciones de verificación."
+},
   "LoginPage": {
     "titleAccept": "Inicia sesión para aceptar",
     "titleWelcome": "Bienvenido de nuevo",
@@ -1702,7 +1710,7 @@
       "emailChangeFailed": "Error al cambiar el correo: {message}",
       "profileSavedEmailCheck": "Perfil guardado; revisa tu correo para confirmar el cambio de dirección",
       "passwordTitle": "Contraseña",
-      "passwordDesc": "Usa al menos {min} caracteres. Seguirás con la sesión iniciada en este dispositivo después de cambiarla.",
+      "passwordDesc": "Usa al menos {min} caracteres. Al cambiar la contraseña se cerrarán todas las sesiones, incluida esta.",
       "currentPassword": "Contraseña actual",
       "newPassword": "Nueva contraseña",
       "confirmPassword": "Confirmar nueva contraseña",
@@ -1910,7 +1918,7 @@
   },
   "ForgotPasswordPage": {
     "checkEmailTitle": "Revisa tu correo",
-    "checkEmailDesc": "Enviamos un enlace para restablecer la contraseña a <strong>{email}</strong>. Revisa tu bandeja de entrada.",
+    "checkEmailDesc": "Si existe una cuenta para <strong>{email}</strong>, se han preparado instrucciones para restablecer la contraseña.",
     "backToSignIn": "Volver a iniciar sesión",
     "title": "Restablecer contraseña",
     "desc": "Ingresa tu correo y te enviaremos un enlace para restablecerla",

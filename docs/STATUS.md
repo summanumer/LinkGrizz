@@ -1,33 +1,26 @@
 # Migration status and resume instructions
+Updated:14November2026.
 
-Updated:13 November2026.
+## Git and scope
+main and GitHub contain accepted CP03/CP04/CP05 at42459a2.
+Current branch feature/cp06-account-security; User accepted CP06 locally and authorized its local commit; push/merge are not authorized.
+ALWAYS ask before every future commit/push; routine implementation decisions are delegated.
+Original project/omni_connect untouched. User approved simplified CP06, not the earlier
+advanced proposal. Design and implementation plan are under docs/superpowers/.
 
-## Git and approval
-- CP03, CP04 signup and CP05 login/sessions are accepted.
-- User explicitly approved committing the working changes, merging CP05 into main,
-  and pushing the feature branch and main to GitHub on13November2026.
-- Integration uses feature/cp05-java-sessions and main; retain the feature reference.
-- Final Git commit IDs and remote synchronization are verifiable with git log and
-  git ls-remote origin main feature/cp05-java-sessions.
-- ALWAYS ask before each future commit and push; this approval covers this integration.
-- Original repo and omni_connect remain untouched.
-## Accepted checkpoint: CP05
-Java login, PostgreSQL Spring Session JDBC, auth-context, logout and the protected
-React shell implemented. All verification passed;
-read docs/checkpoints/CP05.md and .cache/cp05-* logs before claiming completion.
-No SQL changes: existing V1 session tables reused; database/schema.sql synchronized.
-Dashboard metrics, password recovery/settings and other business modules stay pending.
+## Current CP06
+Implemented Java+React password reset, email verification, change password and
+sign-out-all. Keep existing BCrypt/password rules. Only Security settings is enabled.
+Email is local file capture only, under local-data/mail; SMTP is not implemented.
+No database structure changes; V1 token/session tables reused; snapshot synchronized.
 
-## Resume
-CP05 verification/evidence completed; local backend8081 and frontend3001 are running.
-Do not start CP06 until user accepts and authorizes it. Future commits/pushes still require explicit approval.
-Run scripts/start-backend.ps1 -Database and scripts/start-frontend.ps1 if needed.
-Review at http://127.0.0.1:3001/login using the account created during accepted CP04.
+## Verification/resume
+Full Java suite passed1 unit+46integration tests. Frontend14unit/type/build passed,
+lint0errors/61warnings; six transport Chrome cases passed. Browser recovery gate passed: inspect .cache/cp06-browser-final.log and cp06-recovery-browser.log.
+Read docs/checkpoints/CP06.md for exact behavior/manual email steps.
+Final browser verification,12-path OpenAPI validation, SQL snapshot and local restart completed.
+Do not start CP07, push or merge without user authorization. The current CP06 local commit is authorized.
 
-## Final CP05 verification
-41 Java tests (1 unit+40integration),13 frontend unit tests, typecheck/build,
-six Chrome transport tests and three real Java/PostgreSQL browser tests passed.
-Lint:60 inherited warnings, no errors. Six-path auth OpenAPI valid; SQL synchronized.
-Login URL http://127.0.0.1:3001/login; forwarded health UP and page200 confirmed.
-Session restart/rotation/revocation, idle/absolute expiry and removed membership tested.
-User accepted CP05 and authorized its integration. See checkpoints/CP05.md for exact evidence.
+CP06 is ready for manual review. Backend8081/frontend3001 running. Review /settings?tab=security and /forgot-password; local email instructions in checkpoints/CP06.md. User accepted local behavior and requested a CP06 commit. Next action: choose CP07 priorities; stop before implementation.
+
+Live email remains an explicit TODO in docs/GO_LIVE_EMAIL_TODO.md. CP07 priority options are in docs/CP07_PRIORITIES.md. Current integration is a local CP06 commit only; no GitHub push or main merge requested.

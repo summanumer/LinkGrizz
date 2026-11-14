@@ -146,13 +146,13 @@ blocks protected data. Dashboard business charts may remain explicitly pending.
 
 ### CP06 — Password recovery, email and security settings
 
-1. [ ] Write reset/change-password/email-verification tests, including expiry/replay/redirect attacks.
-2. [ ] Implement hashed one-time tokens, configured Java Mail and private development mail capture.
-3. [ ] Wire existing forgot/reset-password and Security settings screens to Java.
-4. [ ] Implement current-password check, session invalidation and verified email/profile sync.
-5. [ ] Test unknown email generic response, reused token, concurrent reset and mail failure.
-6. [ ] Verify production refuses false delivery success and secrets are absent from logs.
-7. [ ] Run complete auth/browser regression, commit and stop.
+1. [x] Write reset/change-password/email-verification tests, including expiry/replay/redirect attacks.
+2. [x] Simplified scope: hashed one-time tokens and private local mail capture; SMTP deferred by user.
+3. [x] Wire existing forgot/reset-password and Security settings screens to Java.
+4. [x] Current-password check, session invalidation and email verification status; email-address change deferred.
+5. [x] Test unknown email generic response, reused token, concurrent reset and mail failure.
+6. [x] Verify production refuses false delivery success and secrets are absent from logs.
+7. [ ] Complete auth/browser regression passed; manual acceptance and commit/push approval pending.
 
 Manual gate: retrieve a development reset link locally, reset password, old password
 fails, new password works, existing sessions are invalidated per documented policy.

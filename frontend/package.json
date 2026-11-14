@@ -28,6 +28,7 @@
     "test": "node --test tests/unit/*.test.mjs",
     "test:browser": "playwright test",
     "test:java": "playwright test --config playwright.live.config.ts",
+    "test:recovery": "playwright test --config playwright.recovery.config.ts",
     "test:signup": "playwright test --config playwright.signup.config.ts"
   },
   "dependencies": {

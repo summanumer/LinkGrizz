@@ -1,4 +1,12 @@
 {
+  "SecurityVerification": {
+  "title": "이메일 인증",
+  "verified": "인증됨",
+  "unverified": "인증되지 않음",
+  "send": "인증 이메일 보내기",
+  "sending": "준비 중…",
+  "prepared": "인증 안내가 준비되었습니다."
+},
   "LoginPage": {
     "titleAccept": "로그인하여 수락하기",
     "titleWelcome": "다시 오신 것을 환영합니다",
@@ -1713,7 +1721,7 @@
       "profileSavedEmailCheck": "프로필이 저장되었습니다 — 이메일 주소 변경을 확인하려면 이메일을 확인하세요",
 
       "passwordTitle": "비밀번호",
-      "passwordDesc": "최소 {min}자 이상 사용하세요. 변경 후에도 이 기기에서는 로그인이 유지됩니다.",
+      "passwordDesc": "최소 {min}자 이상 사용하세요. 변경하면 이 기기를 포함한 모든 기기에서 로그아웃됩니다.",
       "currentPassword": "현재 비밀번호",
       "newPassword": "새 비밀번호",
       "confirmPassword": "새 비밀번호 확인",
@@ -1922,7 +1930,7 @@
   },
   "ForgotPasswordPage": {
     "checkEmailTitle": "이메일을 확인하세요",
-    "checkEmailDesc": "<strong>{email}</strong>로 비밀번호 재설정 링크를 보냈습니다. 받은 편지함을 확인하세요.",
+    "checkEmailDesc": "<strong>{email}</strong> 계정이 있으면 비밀번호 재설정 안내가 준비됩니다.",
     "backToSignIn": "로그인으로 돌아가기",
     "title": "비밀번호 재설정",
     "desc": "이메일을 입력하시면 재설정 링크를 보내드립니다",

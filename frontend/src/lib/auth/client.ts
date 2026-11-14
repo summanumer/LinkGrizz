@@ -120,7 +120,12 @@ function useJavaSession(): {data:{user:LocalUser}|null;isPending:boolean} {
 export const authClient = {
   signIn: {email:signin}, signUp: {email:signup},
   signOut: async()=>securePost("/api/auth/sign-out",{}), getSession,
-  requestPasswordReset:unavailable, resetPassword:unavailable, updateUser:unavailable,
-  changeEmail:unavailable, changePassword:unavailable, revokeSessions:unavailable,
+  requestPasswordReset:(input:{email:string;redirectTo?:string})=>securePost("/api/auth/request-password-reset",input),
+  resetPassword:(input:{token:string;newPassword:string})=>securePost("/api/auth/reset-password",input),
+  sendVerificationEmail:()=>securePost("/api/auth/send-verification-email",{}),
+  verifyEmail:(input:{token:string})=>securePost("/api/auth/verify-email",input),
+  changePassword:(input:{currentPassword:string;newPassword:string;revokeOtherSessions?:boolean})=>securePost("/api/auth/change-password",input),
+  revokeSessions:()=>securePost("/api/auth/revoke-sessions",{}),
+  updateUser:unavailable, changeEmail:unavailable,
   useSession:useJavaSession,
 };

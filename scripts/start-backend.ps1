@@ -3,6 +3,8 @@ $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
 $previous=@{}
 try {
+    $previous['WC_MAIL_DIRECTORY']=[Environment]::GetEnvironmentVariable('WC_MAIL_DIRECTORY','Process')
+    [Environment]::SetEnvironmentVariable('WC_MAIL_DIRECTORY',(Join-Path $root 'local-data/mail'),'Process')
     $profiles='local'
     if($Database) {
         $file=Join-Path $root 'local-data/config/database.json'

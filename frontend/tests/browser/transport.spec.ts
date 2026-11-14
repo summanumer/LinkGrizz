@@ -24,7 +24,6 @@ test("unfinished pages stay gated and do not call their business APIs", async ({
       calls.push(request.url());
   });
   for (const path of [
-    "/forgot-password",
     "/join/example",
   ]) {
     await page.goto(path);

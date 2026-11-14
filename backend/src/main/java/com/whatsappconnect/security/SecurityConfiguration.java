@@ -37,9 +37,9 @@ public class SecurityConfiguration {
                 .authorizeHttpRequests(authorize -> {
                         if(database) {
                             authorize.requestMatchers(HttpMethod.GET,"/api/auth/csrf").permitAll();
-                            authorize.requestMatchers(HttpMethod.POST,"/api/auth/sign-up/email","/api/auth/sign-in/email").permitAll();
+                            authorize.requestMatchers(HttpMethod.POST,"/api/auth/sign-up/email","/api/auth/sign-in/email","/api/auth/request-password-reset","/api/auth/reset-password","/api/auth/verify-email").permitAll();
                             authorize.requestMatchers(HttpMethod.GET,"/api/auth/get-session","/api/auth-context").authenticated();
-                            authorize.requestMatchers(HttpMethod.POST,"/api/auth/sign-out").authenticated();
+                            authorize.requestMatchers(HttpMethod.POST,"/api/auth/sign-out","/api/auth/send-verification-email","/api/auth/change-password","/api/auth/revoke-sessions").authenticated();
                         }
                         authorize
                         .requestMatchers(HttpMethod.GET, "/actuator/health",

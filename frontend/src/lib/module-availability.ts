@@ -1,4 +1,5 @@
 export const modules = [
+  {path:"/verify-email",name:"Email verification",checkpoint:"CP06",available:true},
   { path: "/login", name: "Sign in", checkpoint: "CP05", available: true },
   {
     path: "/signup",
@@ -10,13 +11,13 @@ export const modules = [
     path: "/forgot-password",
     name: "Password recovery",
     checkpoint: "CP06",
-    available: false,
+    available: true,
   },
   {
     path: "/reset-password",
     name: "Reset password",
     checkpoint: "CP06",
-    available: false,
+    available: true,
   },
   {
     path: "/join",
@@ -34,7 +35,7 @@ export const modules = [
     path: "/settings",
     name: "Settings",
     checkpoint: "CP08+",
-    available: false,
+    available: true,
   },
   { path: "/contacts", name: "Contacts", checkpoint: "CP15", available: false },
   {

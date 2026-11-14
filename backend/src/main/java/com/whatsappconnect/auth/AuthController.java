@@ -21,6 +21,7 @@ public class AuthController {
         var previous=request.getSession(false);if(previous!=null)previous.invalidate();
         var session=request.getSession(true);session.setAttribute("WC_USER_ID",view.user().id().toString());
         session.setAttribute("WC_AUTH_AT",System.currentTimeMillis());
+        session.setAttribute("WC_CREDENTIAL_VERSION",view.credentialVersion());
         session.setAttribute(org.springframework.session.FindByIndexNameSessionRepository.PRINCIPAL_NAME_INDEX_NAME,view.user().id().toString());
         var csrfCookies=new org.springframework.security.web.csrf.CookieCsrfTokenRepository();
         csrfCookies.setCookieName("WC_CSRF");csrfCookies.setCookiePath("/");

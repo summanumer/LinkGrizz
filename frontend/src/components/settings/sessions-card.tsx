@@ -31,7 +31,7 @@ export function SessionsCard() {
   const onConfirm = async () => {
     setSigningOut(true);
     try {
-      // scope: 'global' revokes every refresh token for this user
+      // Java revokes every stored session for this user
       // across all devices; the next auth-state change on this tab
       // triggers the usual redirect.
       const { error } = await authClient.revokeSessions();

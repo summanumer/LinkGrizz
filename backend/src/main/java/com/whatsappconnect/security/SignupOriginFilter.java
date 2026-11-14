@@ -11,7 +11,7 @@ final class SignupOriginFilter extends OncePerRequestFilter {
     private final Set<String> allowed;
     SignupOriginFilter(Set<String> allowed){this.allowed=Set.copyOf(allowed);}
     @Override protected boolean shouldNotFilter(HttpServletRequest request) {
-        return !"POST".equals(request.getMethod())||!Set.of("/api/auth/sign-up/email","/api/auth/sign-in/email","/api/auth/sign-out").contains(request.getServletPath());
+        return !"POST".equals(request.getMethod())||!Set.of("/api/auth/sign-up/email","/api/auth/sign-in/email","/api/auth/sign-out","/api/auth/request-password-reset","/api/auth/reset-password","/api/auth/send-verification-email","/api/auth/verify-email","/api/auth/change-password","/api/auth/revoke-sessions").contains(request.getServletPath());
     }
     @Override protected void doFilterInternal(HttpServletRequest request,HttpServletResponse response,FilterChain chain)
             throws ServletException,IOException {

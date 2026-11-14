@@ -1,4 +1,12 @@
 {
+  "SecurityVerification": {
+  "title": "Verificação de email",
+  "verified": "Verificado",
+  "unverified": "Não verificado",
+  "send": "Enviar verificação",
+  "sending": "Preparando…",
+  "prepared": "As instruções de verificação foram preparadas."
+},
   "LoginPage": {
     "titleAccept": "Entre para aceitar",
     "titleWelcome": "Bem-vindo de volta",
@@ -1702,7 +1710,7 @@
       "emailChangeFailed": "Falha ao alterar o e-mail: {message}",
       "profileSavedEmailCheck": "Perfil salvo — verifique seu e-mail para confirmar a alteração do endereço",
       "passwordTitle": "Senha",
-      "passwordDesc": "Use pelo menos {min} caracteres. Você continuará conectado neste dispositivo após alterá-la.",
+      "passwordDesc": "Use pelo menos {min} caracteres. Alterar a senha encerra todas as sessões, incluindo esta.",
       "currentPassword": "Senha atual",
       "newPassword": "Nova senha",
       "confirmPassword": "Confirmar nova senha",
@@ -1910,7 +1918,7 @@
   },
   "ForgotPasswordPage": {
     "checkEmailTitle": "Verifique seu e-mail",
-    "checkEmailDesc": "Enviamos um link para redefinir a senha para <strong>{email}</strong>. Verifique sua caixa de entrada.",
+    "checkEmailDesc": "Se existir uma conta para <strong>{email}</strong>, foram preparadas instruções para redefinir a senha.",
     "backToSignIn": "Voltar ao login",
     "title": "Redefinir senha",
     "desc": "Informe seu e-mail e enviaremos um link de redefinição",

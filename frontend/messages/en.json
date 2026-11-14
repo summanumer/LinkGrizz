@@ -1,4 +1,12 @@
 {
+  "SecurityVerification": {
+  "title": "Email verification",
+  "verified": "Verified",
+  "unverified": "Not verified",
+  "send": "Send verification email",
+  "sending": "Preparing…",
+  "prepared": "Verification instructions have been prepared."
+},
   "LoginPage": {
     "titleAccept": "Sign in to accept",
     "titleWelcome": "Welcome back",
@@ -1713,7 +1721,7 @@
       "profileSavedEmailCheck": "Profile saved — check your email to confirm the address change",
 
       "passwordTitle": "Password",
-      "passwordDesc": "Use at least {min} characters. You will stay signed in on this device after changing it.",
+      "passwordDesc": "Use at least {min} characters. Changing your password signs out all devices, including this one.",
       "currentPassword": "Current password",
       "newPassword": "New password",
       "confirmPassword": "Confirm new password",
@@ -1922,7 +1930,7 @@
   },
   "ForgotPasswordPage": {
     "checkEmailTitle": "Check your email",
-    "checkEmailDesc": "We've sent a password reset link to <strong>{email}</strong>. Please check your inbox.",
+    "checkEmailDesc": "If an account exists for <strong>{email}</strong>, password-reset instructions have been prepared.",
     "backToSignIn": "Back to sign in",
     "title": "Reset password",
     "desc": "Enter your email and we'll send you a reset link",

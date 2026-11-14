@@ -3,7 +3,7 @@
 Java 25 / Spring Boot backend, React 19 / TypeScript / Next.js frontend, PostgreSQL.
 
 **CP03 is accepted and merged into local main at a8bde03.**
-**CP04 signup and CP05 login/sessions are accepted. Integration into main is approved.**
+**CP04/CP05 are accepted and pushed at42459a2. Simplified CP06 is accepted locally.**
 User approved committing CP04/CP05, merging into main and pushing the integrated history on13November2026.
 ## Run locally
 
@@ -46,3 +46,10 @@ future Git commit and push. Private configuration/runtime data are ignored.
 The UI derives from the MIT-licensed Omni Connect continuation of ArnasDon/wacrm.
 Retain the original license/copyright. Copied shadcn styles retain their license
 under frontend/licenses.
+
+CP06 testing: Security settings at http://127.0.0.1:3001/settings?tab=security.
+Reset/verification messages are local files under local-data/mail, not real email.
+See [CP06 instructions](docs/checkpoints/CP06.md). No new SQL required.
+
+Before deployment: [real email TODO](docs/GO_LIVE_EMAIL_TODO.md).
+Next checkpoint choices: [CP07 dashboard/navigation priorities](docs/CP07_PRIORITIES.md).
