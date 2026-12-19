@@ -26,8 +26,8 @@ class DatabaseFoundationIT {
 
     @AfterAll static void cleanup() throws Exception { if (fixture != null) fixture.close(); }
 
-    @Test void freshInstallHasThreeMigrationsAndSecondRunDoesNothing() {
-        assertThat(migrations).isEqualTo(3);
+    @Test void freshInstallHasThirteenMigrationsAndSecondRunDoesNothing() {
+        assertThat(migrations).isEqualTo(13);
         assertThat(flyway.migrate().migrationsExecuted).isZero();
         assertThat(flyway.validateWithResult().validationSuccessful).isTrue();
     }

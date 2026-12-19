@@ -21,7 +21,7 @@ test('password recovery, verification, password change and sign-out-all work tog
  const verification=await captured('Verify your email');await page.goto(verification);
  await page.getByRole('button',{name:'Verify email',exact:true}).click();await expect(page.getByRole('status')).toContainText('Your email has been verified');
  await page.goto('/settings?tab=security');await expect(page.getByText('Verified',{exact:true})).toBeVisible();
- const tab=await context.newPage();await tab.goto('/dashboard');await expect(tab.locator('header')).toContainText('Recovery Owner');
+ const tab=await context.newPage();await tab.goto('/dashboard');await expect(tab.getByRole('heading',{name:'Hello, Recovery Owner',exact:true})).toBeVisible();
  await page.goto('/forgot-password');await page.locator('#email').fill(email);await page.locator('button[type=submit]').click();
  await expect(page.getByText('Check your email',{exact:true})).toBeVisible();
  const reset=await captured('Reset your password');await page.goto(reset);

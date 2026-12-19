@@ -156,3 +156,59 @@ The entire existing frontend is a reference, not evidence that its APIs work.
 Enable migrated modules only; show unfinished sections as unavailable. Cross-module
 events use explicit interfaces and tests. Never route missing endpoints to the old
 app or silently maintain two business backends in the target project.
+
+## CP07 active workspace structure
+The new ProtectedShell/Sidebar/Header and central navigation.ts replace the active
+source-dashboard shell. Home uses Java dashboard/HomeResponse and DashboardService
+with an injectable Clock; identity comes from the existing Java session filter.
+No repository is needed until a dashboard use case actually reads additional data.
+Business menus remain placeholders; theme/language are presentation preferences.
+See checkpoints/CP07.md for current routes and ownership.
+
+## Workspace channels (CP07 schema extension)
+
+A workspace owns many provider-neutral channels. WhatsApp details remain in
+whatsapp_config with a unique channel_id; no account-level single-number limit.
+Conversations and broadcasts select a channel; messages inherit the conversation
+channel. This schema is implemented in V4; Meta Java services/UI remain pending.
+See docs/checkpoints/CP07_CHANNELS.md.
+
+Manual channel integration is now implemented in Java channels/ and integrations/meta/.
+React uses same-origin Java APIs; safe metadata is separate from encrypted provider
+credentials. Provider calls are outside account transactions; saves reauthorize and
+check revisions. Incoming webhooks and sending are still pending. See
+docs/checkpoints/CP07_META_CHANNELS.md for current endpoints and limitations.
+
+## Workspace Meta applications and webhook intake
+
+Workspace app configuration now lives in meta_app_configs, not the browser or
+duplicated channel rows. MetaAppService resolves an app-specific MetaClientFactory
+adapter; channel saves reauthorize and check both channel and app revisions.
+App ID/Secret are entered through session/CSRF-protected UI. A secret-free,
+membership-filtered view supports member channel readiness without credential access.
+
+Public GET/POST /api/integrations/meta/webhook/{integrationId} use challenge/HMAC,
+not a session. Worker SQL resolves the stored account by integration, verifies
+matching WABA/number, then commits a pending inbox event before ACK. Semantic event
+processing and Inbox send/reply remain a future Java worker/module. No TS business API.
+See docs/checkpoints/CP07_REFERENCE_CHANNELS.md for the screenshot-based components.
+
+## Basic Automation draft module
+React Automation list/editor -> typed same-origin /api/workspace/flows -> Java FlowController -> FlowService -> account-scoped FlowRepository -> existing flows/flow_nodes with RLS. Agent-level writes require CSRF/Origin and expectedRevision; updates are transactional. V7 adds revision/index, not another flow model. Draft editing only; execution and channel bindings remain pending.
+
+## Channel bots supersede the basic draft-only milestone
+V8 adds explicit flow/channel mappings, semantic inbound dedup and a durable reply outbox. React Flow canvas persists node coordinates/edges through the same Java flow API. Activation validates a single path and channel access. Signed Meta receipts -> scheduled BotWorker -> tenant/number-matched trigger -> durable message snapshot -> Meta text-send API outside database transactions. Pausing/revision changes cancel pending steps; ambiguous sends are not retried. See docs/checkpoints/CHANNEL_BOTS_CANVAS.md.
+
+## Automation media and contact variables
+Java contacts/ owns workspace field definitions, typed per-contact values, variable catalog and the minimal Subscribers editor APIs. InboundContactValues runs only after worker workspace resolution, upserts by workspace/normalized phone and preserves manually edited names. ContactVariables performs literal one-pass substitution. Flow activation validates referenced fields and local asset ownership/type.
+
+media/ owns bounded immutable private files and PostgreSQL metadata. Media gallery uses keyset pages; downloads reauthorize workspace membership. Local files are not publicly served to Meta. ReplyAction captures resolved content in the existing durable outbox; BotWorker uploads local media to the destination phone number, then sends the provider media ID. Existing queued string snapshots remain supported. URL-based media is fetched by Meta, not by the Java server. No TypeScript business backend or storage provider dependency was added.
+
+## Automation link replies
+The send_link_button node stores typed linkButton JSON beside its existing message and connection fields. Java activation validates variable references and provider limits. ReplyAction resolves and snapshots message, URL, button text and footer when inbound work is queued. BotWorker dispatches cta_url actions through MetaClient; MetaGraphClient owns the WhatsApp interactive payload. Legacy text/media snapshots remain compatible. Next.js owns only editing, preview and authenticated transport. Details: docs/checkpoints/LINK_BUTTON.md.
+
+## Question/answer automation
+BotConversations executes inside the worker receipt transaction and per-channel/recipient lock. bot_runs stores flow revision, cursor, variables and asking/waiting state. Existing outbox snapshots each segment through the next question. BotWorker records question arming atomically with acceptance; in-flight answers stay queued. QuestionRules owns typed normalization and field compatibility. MetaGraphClient owns list JSON. Next owns only editing, preview and transport. Details: checkpoints/ASK_A_QUESTION.md.
+
+## Button paths and late replies
+FlowPaths orders an acyclic graph with branch merges and computes variables available on every incoming path. FlowActivation validates workspace references against that set. ReplyAction snapshots button labels, header/footer and opaque prompt ID in the existing outbox. ButtonPrompts stores accepted provider-message correlation, run-variable snapshot and expiry separately from the active bot_runs cursor, allowing a carry-on prompt to survive run completion. A recipient-locked inbound transaction consumes a prompt, cancels older live/pending work and starts the selected route once. Meta I/O stays outside receipt transactions; acceptance/cursor/arming commit atomically. No in-memory routing state or TypeScript business backend. Details: checkpoints/ASK_WITH_BUTTONS.md.

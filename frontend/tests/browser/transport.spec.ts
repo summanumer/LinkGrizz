@@ -28,7 +28,7 @@ test("unfinished pages stay gated and do not call their business APIs", async ({
   ]) {
     await page.goto(path);
     await expect(
-      page.getByRole("heading", { name: /is not available yet/ }),
+      page.getByText("Coming soon", {exact:true}),
     ).toBeVisible();
   }
   expect(calls).toEqual([]);

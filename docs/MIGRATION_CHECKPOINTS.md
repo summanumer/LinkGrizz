@@ -157,16 +157,16 @@ blocks protected data. Dashboard business charts may remain explicitly pending.
 Manual gate: retrieve a development reset link locally, reset password, old password
 fails, new password works, existing sessions are invalidated per documented policy.
 
-### CP07 — Dashboard and navigation first slice
+### CP07 — New workspace and navigation foundation (user revised scope)
 
-1. [ ] Inventory the dashboard's current aggregates, filters, defaults and error/loading states.
-2. [ ] Write SQL tests for empty/new account, seeded activity and cross-account counts.
-3. [ ] Implement dashboard queries and frontend wiring without fabricated data.
-4. [ ] Verify sidebar/header, theme/locales and mobile navigation with Java auth.
-5. [ ] Run role/browser/regression checks and stop after a stable commit.
+1. [x] Define new sidebar: Home, Inbox, Subscribers, Broadcast, Automation, AI Agent.
+2. [x] Bottom Theme, Language and Settings; light default and responsive navigation.
+3. [x] Java Home API with trusted logged-in name, date/timezone DTO and validation.
+4. [x] Minimal Home greeting/date; pending modules are placeholders, no metrics/charts.
+5. [ ] Browser/visual review and evidence complete; waiting for user acceptance and explicit commit/push approval.
 
-Manual gate: new account shows valid empty metrics, not errors; fixture activity
-changes expected metrics. Later module gates extend dashboard integration coverage.
+Previous source-dashboard statistics proposal superseded by explicit user instruction.
+See checkpoints/CP07.md; preserve existing CP06 security behavior.
 
 ## Phase 3 — Settings, one section at a time
 
@@ -414,3 +414,27 @@ recording a blocked gate. Re-run previous module regressions before calling a ga
 stable. Save concise logs in ignored tooling output; checkpoint docs contain results,
 not credentials. Do not re-run expensive checks repeatedly without changed code or
 new evidence requiring them.
+
+## Accepted scope amendment: CP07 workspace channels
+
+On14November2026 the user requested multi-channel database readiness in the current
+checkpoint. V4 is implemented and locally applied: provider-neutral channels,
+WhatsApp details per channel and explicit conversation/broadcast routing. See
+docs/checkpoints/CP07_CHANNELS.md. Meta API/UI checkpoints are still pending;
+the old one-number-per-account assumption must not return in future Java modules.
+
+## Manual channel UI/API scope amendment
+
+User approved proceeding after the multi-channel schema. Manual Channels UI and
+Java connection/inspection/subscription/registration APIs are implemented locally,
+with V5 and updated master SQL. Evidence in docs/checkpoints/CP07_META_CHANNELS.md.
+Stop for review; signed inbound webhook and minimal send/reply are next. No public
+API keys, Embedded Signup or commit/push is implied by this checkpoint.
+
+## Reference-based Channels/workspace Meta app amendment
+
+User supplied D:/whatchimp-example-screens. Overview/card/picker/Manage plus workspace
+app settings and a signed durable webhook callback are implemented in this CP07
+branch. V6 adds corresponding SQL; V1-V5 unchanged. Evidence in
+docs/checkpoints/CP07_REFERENCE_CHANNELS.md. Review before Inbox message processing
+and send/reply; no Git integration is automatic.

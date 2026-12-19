@@ -1,4 +1,5 @@
 export const modules = [
+  {path:"/subscribers",name:"Subscribers",checkpoint:"Contact variable foundation",available:true},
   {path:"/verify-email",name:"Email verification",checkpoint:"CP06",available:true},
   { path: "/login", name: "Sign in", checkpoint: "CP05", available: true },
   {
@@ -27,9 +28,9 @@ export const modules = [
   },
   {
     path: "/dashboard",
-    name: "Dashboard",
+    name: "Home",
     checkpoint: "CP07",
-    available: false,
+    available: true,
   },
   {
     path: "/settings",
@@ -66,7 +67,7 @@ export const modules = [
     path: "/automations",
     name: "Automations",
     checkpoint: "later module",
-    available: false,
+    available: true,
   },
   {
     path: "/notifications",

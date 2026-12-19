@@ -1,0 +1,9 @@
+package com.whatsappconnect.flows;
+import java.util.*;import org.junit.jupiter.api.Test;import static org.assertj.core.api.Assertions.*;
+class ButtonGraphTest {
+ static FlowGraph.Node n(String key,String type,String next){return new FlowGraph.Node(key,type,type.equals("send_message")?"Hello":"",next,0,0);}
+ static FlowGraph.Node buttons(String a,String b){return new FlowGraph.Node("buttons","ask_buttons","Pick","fallback",0,0,null,null,null,new FlowGraph.Buttons(List.of(new FlowGraph.Button("a","Sales",a),new FlowGraph.Button("b","Support",b)),"",false,null));}
+ static FlowGraph.Node question(String key,String next){return new FlowGraph.Node(key,"ask_question","Name?",next,0,0,null,null,new FlowGraph.Question("text","name",List.of(),"",false,"Try again"));}
+ @Test void acceptsMergesAndRejectsCyclesOrDisconnectedPaths(){var nodes=List.of(n("start","start","buttons"),buttons("sales","support"),n("sales","send_message","end"),n("support","send_message","end"),n("fallback","send_message","end"),n("end","end",""));assertThat(FlowGraph.steps(nodes)).hasSize(4);var cycle=new ArrayList<>(nodes);cycle.set(2,n("sales","send_message","buttons"));assertThatThrownBy(()->FlowGraph.steps(cycle)).hasMessageContaining("loops");var missing=new ArrayList<>(nodes);missing.set(1,buttons("","support"));assertThatThrownBy(()->FlowGraph.steps(missing)).hasMessageContaining("Connect");}
+ @Test void onlyOffersVariablesDefinedOnEveryIncomingPath(){var nodes=List.of(n("start","start","buttons"),buttons("q","merge"),question("q","merge"),n("fallback","send_message","merge"),n("merge","send_message","end"),n("end","end",""));assertThat(FlowPaths.available(nodes).get("merge")).isEmpty();var linear=List.of(n("start","start","q"),question("q","end"),n("end","end",""));assertThat(FlowPaths.available(linear).get("end")).containsExactly("name");}
+}

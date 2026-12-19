@@ -28,8 +28,11 @@
     "test": "node --test tests/unit/*.test.mjs",
     "test:browser": "playwright test",
     "test:java": "playwright test --config playwright.live.config.ts",
+    "test:dashboard": "playwright test --config playwright.dashboard.config.ts",
     "test:recovery": "playwright test --config playwright.recovery.config.ts",
-    "test:signup": "playwright test --config playwright.signup.config.ts"
+    "test:signup": "playwright test --config playwright.signup.config.ts",
+    "test:channels": "playwright test --config playwright.channels.config.ts",
+    "test:flows": "playwright test --config playwright.flows.config.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.6.0",

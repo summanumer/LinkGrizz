@@ -1,0 +1,5 @@
+# LinkGrizz GitHub publication - 19 December 2026
+User explicitly authorized committing and pushing the complete project to https://github.com/summanumer/LinkGrizz.
+Prepared full source, tests, V1-V13 migrations/master schema, database bootstrap/setup, documentation, README and logo. Private local configuration, customer data, backups, uploaded media, logs, dependencies and build output remain ignored.
+Verification: scripts/maven.ps1 verify BUILD SUCCESS (.cache/linkgrizz-publish-java.log); frontend npm test20 passed and npm run typecheck passed. Master schema synchronization and staged whitespace checks passed. Audited536 source files for known local credential values and common token patterns; zero findings after identifying encoded vendor audio as a pattern false positive. Original third-party license notices retained.
+GitHub access: stored Git account summanbahadur-ai currently receives Repository not found for summanumer/LinkGrizz. User asked to confirm repository/access. No force push or original-repository remote change authorized or performed.

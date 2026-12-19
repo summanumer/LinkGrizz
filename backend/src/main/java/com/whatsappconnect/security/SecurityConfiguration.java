@@ -26,7 +26,7 @@ public class SecurityConfiguration {
             var cookies=new CookieCsrfTokenRepository();
             cookies.setCookieName("WC_CSRF");cookies.setCookiePath("/");
             cookies.setCookieCustomizer(builder->builder.httpOnly(true).sameSite("Lax"));
-            http.csrf(csrf->csrf.csrfTokenRepository(cookies));
+            http.csrf(csrf->csrf.csrfTokenRepository(cookies).ignoringRequestMatchers("/api/integrations/meta/webhook/*"));
             Set<String> origins=Arrays.stream(environment.getProperty("wc.auth.allowed-origins",
                 "http://localhost:3001,http://127.0.0.1:3001").split(","))
                 .map(String::strip).collect(Collectors.toUnmodifiableSet());
@@ -37,8 +37,21 @@ public class SecurityConfiguration {
                 .authorizeHttpRequests(authorize -> {
                         if(database) {
                             authorize.requestMatchers(HttpMethod.GET,"/api/auth/csrf").permitAll();
+                            authorize.requestMatchers(HttpMethod.GET,"/api/integrations/meta/webhook/*").permitAll();
+                            authorize.requestMatchers(HttpMethod.POST,"/api/integrations/meta/webhook/*").permitAll();
+                            authorize.requestMatchers(HttpMethod.GET,"/api/workspace/meta-app").authenticated();
+                            authorize.requestMatchers(HttpMethod.PUT,"/api/workspace/meta-app").authenticated();
+                            authorize.requestMatchers(HttpMethod.POST,"/api/workspace/meta-app/test").authenticated();
+                            authorize.requestMatchers("/api/workspace/http-signing","/api/workspace/http-signing/*","/api/workspace/http-contacts","/api/workspace/flows/*/http/**").authenticated();
+                            authorize.requestMatchers(HttpMethod.GET,"/api/workspace/flows","/api/workspace/flows/*").authenticated();
+                            authorize.requestMatchers(HttpMethod.POST,"/api/workspace/flows","/api/workspace/flows/*/activate","/api/workspace/flows/*/pause").authenticated();
+                            authorize.requestMatchers(HttpMethod.PUT,"/api/workspace/flows/*").authenticated();
+                            authorize.requestMatchers("/api/workspace/contact-fields","/api/workspace/contacts","/api/workspace/contacts/*","/api/workspace/variables","/api/workspace/media","/api/workspace/media/*/content").authenticated();
+                            authorize.requestMatchers(HttpMethod.GET,"/api/workspace/channels").authenticated();
+                            authorize.requestMatchers(HttpMethod.POST,"/api/workspace/channels/whatsapp/manual","/api/workspace/channels/*/test","/api/workspace/channels/*/subscribe","/api/workspace/channels/*/register","/api/workspace/channels/*/reconnect","/api/workspace/channels/*/disconnect").authenticated();
+                            authorize.requestMatchers(HttpMethod.PATCH,"/api/workspace/channels/*").authenticated();
                             authorize.requestMatchers(HttpMethod.POST,"/api/auth/sign-up/email","/api/auth/sign-in/email","/api/auth/request-password-reset","/api/auth/reset-password","/api/auth/verify-email").permitAll();
-                            authorize.requestMatchers(HttpMethod.GET,"/api/auth/get-session","/api/auth-context").authenticated();
+                            authorize.requestMatchers(HttpMethod.GET,"/api/auth/get-session","/api/auth-context","/api/dashboard/home").authenticated();
                             authorize.requestMatchers(HttpMethod.POST,"/api/auth/sign-out","/api/auth/send-verification-email","/api/auth/change-password","/api/auth/revoke-sessions").authenticated();
                         }
                         authorize

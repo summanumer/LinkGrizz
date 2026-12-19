@@ -3,8 +3,18 @@ $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
 $previous=@{}
 try {
+    $previous['WC_MEDIA_DIRECTORY']=[Environment]::GetEnvironmentVariable('WC_MEDIA_DIRECTORY','Process')
+    [Environment]::SetEnvironmentVariable('WC_MEDIA_DIRECTORY',(Join-Path $root 'local-data/media'),'Process')
     $previous['WC_MAIL_DIRECTORY']=[Environment]::GetEnvironmentVariable('WC_MAIL_DIRECTORY','Process')
     [Environment]::SetEnvironmentVariable('WC_MAIL_DIRECTORY',(Join-Path $root 'local-data/mail'),'Process')
+    $metaFile=Join-Path $root 'local-data/config/meta.json'
+    if(Test-Path -LiteralPath $metaFile) {
+        $meta=Get-Content -LiteralPath $metaFile -Raw | ConvertFrom-Json
+        foreach($key in @('WC_META_APP_ID','WC_META_APP_SECRET','WC_META_GRAPH_VERSION','WC_META_ENCRYPTION_KEY')) {
+            $previous[$key]=[Environment]::GetEnvironmentVariable($key,'Process')
+            [Environment]::SetEnvironmentVariable($key,[string]$meta.$key,'Process')
+        }
+    }
     $profiles='local'
     if($Database) {
         $file=Join-Path $root 'local-data/config/database.json'

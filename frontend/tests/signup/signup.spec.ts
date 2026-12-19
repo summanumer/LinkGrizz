@@ -46,14 +46,14 @@ test("real signup commits owner identity and duplicate creates no second account
   await page.locator('#password').fill('Browser-only-password!24');await page.locator('button[type=submit]').click();
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.locator('header')).toContainText('Browser Owner');
-  await expect(page.getByRole('heading',{name:'Dashboard is not available yet'})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Hello, Browser Owner'})).toBeVisible();
   expect((await context.request.get('/api/auth-context')).status()).toBe(200);
   expect((await context.cookies()).find(c=>c.name==='WC_SESSION')).toMatchObject({httpOnly:true,sameSite:'Lax'});
   expect(await page.evaluate(()=>document.cookie)).not.toContain('WC_SESSION');
   await page.reload();await expect(page.locator('header')).toContainText('Browser Owner');
   const tab=await context.newPage();await tab.goto('/dashboard');await expect(tab.locator('header')).toContainText('Browser Owner');
   await page.screenshot({path:'../.cache/cp05-protected-shell.png',fullPage:true});
-  await page.locator('header').getByRole('button',{name:'Open account menu'}).click();
+  await page.locator('aside').getByRole('button',{name:'Open account menu'}).click();
   await page.getByRole('menuitem',{name:/Sign out/i}).click();await expect(page).toHaveURL(/\/login$/);
   expect((await context.request.get('/api/auth/get-session')).status()).toBe(401);
   await tab.reload();await expect(tab).toHaveURL(/\/login$/);

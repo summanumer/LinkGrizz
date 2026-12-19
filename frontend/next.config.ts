@@ -6,6 +6,7 @@ import { SECURITY_HEADERS } from "./config/security-headers";
 const java = backendOrigin();
 const config: NextConfig = {
   output: "standalone",
+  experimental: { proxyClientMaxBodySize: "102mb" },
   async rewrites() {
     return {
       beforeFiles: [

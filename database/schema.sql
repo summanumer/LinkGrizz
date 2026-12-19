@@ -4760,4 +4760,651 @@ ALTER DEFAULT PRIVILEGES FOR ROLE wc_owner IN SCHEMA public REVOKE EXECUTE ON FU
 ALTER DEFAULT PRIVILEGES FOR ROLE wc_owner IN SCHEMA identity REVOKE ALL ON TABLES FROM PUBLIC;
 -- END MIGRATION: V3__least_privilege_and_account_permissions.sql
 
+-- BEGIN MIGRATION: V4__workspace_channels.sql
+-- CP07 extension: workspace-owned channels, WhatsApp first.
+-- Existing config IDs and secret ciphertext are preserved. No automatic/default
+-- channel is created for an empty workspace. Future providers get separate details.
+CREATE TABLE public.channels (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    account_id uuid NOT NULL REFERENCES public.accounts(id) ON DELETE CASCADE,
+    channel_type text NOT NULL,
+    name text NOT NULL,
+    enabled boolean NOT NULL DEFAULT true,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    updated_at timestamptz NOT NULL DEFAULT now(),
+    CONSTRAINT channels_type_format CHECK (channel_type ~ '^[a-z][a-z0-9_]{0,49}$'),
+    CONSTRAINT channels_name_format CHECK (length(btrim(name)) BETWEEN 1 AND 100),
+    CONSTRAINT channels_account_id_id_key UNIQUE (account_id, id),
+    CONSTRAINT channels_account_id_id_type_key UNIQUE (account_id, id, channel_type)
+);
+CREATE INDEX channels_account_type_idx ON public.channels(account_id, channel_type);
+CREATE TRIGGER set_updated_at BEFORE UPDATE ON public.channels
+    FOR EACH ROW EXECUTE FUNCTION public.update_updated_at_column();
+
+INSERT INTO public.channels(id, account_id, channel_type, name, created_at, updated_at)
+SELECT id, account_id, 'whatsapp', 'WhatsApp ' || left(phone_number_id, 80),
+       coalesce(created_at, now()), coalesce(updated_at, now())
+FROM public.whatsapp_config;
+
+-- Historical records without credentials still need an explicit routing identity.
+-- These placeholders are disabled; future setup must explicitly connect a number.
+INSERT INTO public.channels(account_id, channel_type, name, enabled)
+SELECT legacy.account_id, 'whatsapp', 'Legacy WhatsApp (not connected)', false
+FROM (
+    SELECT account_id FROM public.conversations
+    UNION SELECT account_id FROM public.broadcasts
+) legacy
+WHERE NOT EXISTS (SELECT 1 FROM public.channels c WHERE c.account_id = legacy.account_id);
+
+ALTER TABLE public.whatsapp_config
+    ADD COLUMN channel_id uuid,
+    ADD COLUMN channel_type text GENERATED ALWAYS AS ('whatsapp'::text) STORED;
+UPDATE public.whatsapp_config SET channel_id = id;
+ALTER TABLE public.whatsapp_config
+    ALTER COLUMN channel_id SET NOT NULL,
+    DROP CONSTRAINT whatsapp_config_account_id_key,
+    ADD CONSTRAINT whatsapp_config_channel_id_key UNIQUE (channel_id),
+    ADD CONSTRAINT whatsapp_config_channel_fkey
+        FOREIGN KEY (account_id, channel_id, channel_type)
+        REFERENCES public.channels(account_id, id, channel_type) ON DELETE CASCADE;
+
+ALTER TABLE public.conversations ADD COLUMN channel_id uuid;
+ALTER TABLE public.broadcasts ADD COLUMN channel_id uuid;
+-- At this point the old one-config-per-account constraint guarantees one parent
+-- channel per previously configured account; legacy placeholders are also unique.
+UPDATE public.conversations v SET channel_id = c.id FROM public.channels c WHERE c.account_id = v.account_id;
+UPDATE public.broadcasts b SET channel_id = c.id FROM public.channels c WHERE c.account_id = b.account_id;
+
+ALTER TABLE public.contacts ADD CONSTRAINT contacts_account_id_id_key UNIQUE (account_id, id);
+ALTER TABLE public.conversations
+    ALTER COLUMN channel_id SET NOT NULL,
+    ADD CONSTRAINT conversations_channel_fkey FOREIGN KEY (account_id, channel_id)
+        REFERENCES public.channels(account_id, id),
+    ADD CONSTRAINT conversations_account_contact_fkey FOREIGN KEY (account_id, contact_id)
+        REFERENCES public.contacts(account_id, id) ON DELETE CASCADE;
+DROP INDEX public.idx_conversations_account_contact;
+CREATE UNIQUE INDEX conversations_account_channel_contact_key
+    ON public.conversations(account_id, channel_id, contact_id);
+CREATE INDEX conversations_account_channel_recent_idx
+    ON public.conversations(account_id, channel_id, last_message_at DESC);
+ALTER TABLE public.broadcasts
+    ALTER COLUMN channel_id SET NOT NULL,
+    ADD CONSTRAINT broadcasts_channel_fkey FOREIGN KEY (account_id, channel_id)
+        REFERENCES public.channels(account_id, id);
+CREATE INDEX broadcasts_account_channel_idx ON public.broadcasts(account_id, channel_id);
+
+COMMENT ON TABLE public.channels IS 'Workspace channel metadata; provider credentials live in provider-specific tables. No one-channel-per-workspace limit.';
+COMMENT ON COLUMN public.channels.channel_type IS 'Extensible channel identifier: whatsapp initially; future provider types require their own implementation.';
+COMMENT ON COLUMN public.channels.enabled IS 'Local enable/disable switch, not proof of provider registration or webhook health.';
+COMMENT ON COLUMN public.whatsapp_config.channel_id IS 'One WhatsApp credential/config row per channel, many per workspace. Ciphertext format is unchanged.';
+COMMENT ON COLUMN public.conversations.channel_id IS 'Mandatory receiving/sending channel. Messages inherit it through conversation_id.';
+COMMENT ON COLUMN public.broadcasts.channel_id IS 'Explicit sender channel; never pick the first workspace config implicitly.';
+
+ALTER TABLE public.channels ENABLE ROW LEVEL SECURITY;
+CREATE POLICY channels_select ON public.channels FOR SELECT
+    USING (public.is_account_member(account_id));
+CREATE POLICY channels_insert ON public.channels FOR INSERT
+    WITH CHECK (public.is_account_member(account_id, 'admin'::public.account_role_enum));
+CREATE POLICY channels_update ON public.channels FOR UPDATE
+    USING (public.is_account_member(account_id, 'admin'::public.account_role_enum))
+    WITH CHECK (public.is_account_member(account_id, 'admin'::public.account_role_enum));
+CREATE POLICY channels_delete ON public.channels FOR DELETE
+    USING (public.is_account_member(account_id, 'admin'::public.account_role_enum));
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.channels TO wc_app, wc_worker;
+
+-- Ordinary members need metadata, not stored provider credentials. Sending and
+-- webhooks will use reviewed, explicitly scoped Java worker-side repositories.
+DROP POLICY whatsapp_config_select ON public.whatsapp_config;
+CREATE POLICY whatsapp_config_select ON public.whatsapp_config FOR SELECT
+    USING (public.is_account_member(account_id, 'admin'::public.account_role_enum));
+
+-- Retained SQL helpers must obey the new channel boundary too.
+CREATE OR REPLACE FUNCTION public.merge_duplicate_conversations() RETURNS integer
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+DECLARE
+  v_group    RECORD;
+  v_survivor UUID;
+  v_losers   UUID[];
+  v_all      UUID[];
+  v_merged   INTEGER := 0;
+BEGIN
+  FOR v_group IN
+    SELECT account_id,
+           channel_id,
+           contact_id,
+           array_agg(id ORDER BY created_at ASC, id ASC) AS ids,
+           COALESCE(SUM(unread_count), 0)                AS total_unread
+    FROM conversations
+    GROUP BY account_id, channel_id, contact_id
+    HAVING count(*) > 1
+  LOOP
+    v_all      := v_group.ids;
+    v_survivor := v_all[1];
+    v_losers   := v_all[2:array_length(v_all, 1)];
+
+    -- Re-point every conversation-scoped child from the losers onto
+    -- the survivor. None of these carry a conversation-scoped unique
+    -- constraint (message_id is intentionally non-unique — see
+    -- migration 009), so a plain UPDATE is safe. Doing this BEFORE the
+    -- delete is what saves the ON DELETE CASCADE children (messages,
+    -- message_reactions, notifications) from being removed with the
+    -- loser conversations.
+    UPDATE messages          SET conversation_id = v_survivor WHERE conversation_id = ANY(v_losers);
+    UPDATE message_reactions SET conversation_id = v_survivor WHERE conversation_id = ANY(v_losers);
+    UPDATE deals             SET conversation_id = v_survivor WHERE conversation_id = ANY(v_losers);
+    UPDATE flow_runs         SET conversation_id = v_survivor WHERE conversation_id = ANY(v_losers);
+    UPDATE notifications     SET conversation_id = v_survivor WHERE conversation_id = ANY(v_losers);
+    UPDATE ai_usage_log      SET conversation_id = v_survivor WHERE conversation_id = ANY(v_losers);
+
+    -- Roll the merged unread counts onto the survivor and re-derive
+    -- its last-message summary from the now-complete message set, so
+    -- the surviving thread reflects the full history.
+    UPDATE conversations c
+    SET unread_count      = v_group.total_unread,
+        last_message_text = lm.content_text,
+        last_message_at   = lm.created_at,
+        updated_at        = NOW()
+    FROM (
+      SELECT content_text, created_at
+      FROM messages
+      WHERE conversation_id = v_survivor
+      ORDER BY created_at DESC
+      LIMIT 1
+    ) lm
+    WHERE c.id = v_survivor;
+
+    -- Survivor may have no messages at all (edge case). Still fold in
+    -- the merged unread count in that case.
+    UPDATE conversations
+    SET unread_count = v_group.total_unread,
+        updated_at   = NOW()
+    WHERE id = v_survivor
+      AND NOT EXISTS (SELECT 1 FROM messages WHERE conversation_id = v_survivor);
+
+    DELETE FROM conversations WHERE id = ANY(v_losers);
+
+    v_merged := v_merged + COALESCE(array_length(v_losers, 1), 0);
+  END LOOP;
+
+  RETURN v_merged;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.redeem_invitation(p_token_hash text) RETURNS uuid
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+DECLARE
+  v_caller_id UUID := app.current_user_id();
+  v_inv account_invitations%ROWTYPE;
+  v_old_account_id UUID;
+  v_old_account_owner UUID;
+  v_has_data BOOLEAN;
+BEGIN
+  IF v_caller_id IS NULL THEN
+    RAISE EXCEPTION 'Unauthorized' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT * INTO v_inv
+  FROM account_invitations
+  WHERE token_hash = p_token_hash
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Invitation not found' USING ERRCODE = '22023';
+  END IF;
+  IF v_inv.accepted_at IS NOT NULL THEN
+    RAISE EXCEPTION 'Invitation has already been redeemed'
+      USING ERRCODE = '22023';
+  END IF;
+  IF v_inv.expires_at <= NOW() THEN
+    RAISE EXCEPTION 'Invitation has expired' USING ERRCODE = '22023';
+  END IF;
+
+  -- Caller's current account + its owner.
+  SELECT p.account_id, a.owner_user_id
+  INTO v_old_account_id, v_old_account_owner
+  FROM profiles p
+  JOIN accounts a ON a.id = p.account_id
+  WHERE p.user_id = v_caller_id FOR UPDATE OF p;
+
+  IF v_old_account_id IS NULL THEN
+    -- Defensive — every wc_app user has a profile post-017.
+    RAISE EXCEPTION 'Caller has no profile' USING ERRCODE = '42501';
+  END IF;
+
+  -- Edge case: the inviter sent themselves a link, or the
+  -- caller is somehow already in the inviter's account.
+  IF v_old_account_id = v_inv.account_id THEN
+    RAISE EXCEPTION 'You are already a member of this account'
+      USING ERRCODE = '23505';
+  END IF;
+
+  PERFORM id FROM accounts WHERE id IN (v_old_account_id,v_inv.account_id) ORDER BY id FOR UPDATE;
+  IF EXISTS (SELECT 1 FROM profiles WHERE account_id=v_old_account_id AND user_id<>v_caller_id) THEN
+    RAISE EXCEPTION 'Your account has teammates; sign up with a different email to join this one' USING ERRCODE='23505';
+  END IF;
+  -- Safety: the caller must be the SOLE OWNER of their current
+  -- account (i.e. their fresh personal account from signup or a
+  -- prior removal). Any other state means they're either:
+  --   - a member of another shared account (joining a second
+  --     would silently orphan their access to the first), or
+  --   - the owner of an account with teammates (they'd abandon
+  --     their team to join the inviter's).
+  -- Either way, the safe answer is "make a different login".
+  IF v_old_account_owner <> v_caller_id THEN
+    RAISE EXCEPTION 'You are already in a shared account; sign up with a different email to join this one'
+      USING ERRCODE = '23505';
+  END IF;
+
+  -- Belt: even if they own their account, refuse if it has any
+  -- domain data — joining would orphan their contacts, deals,
+  -- broadcasts, automations, flows, templates, etc.
+  SELECT EXISTS (
+    SELECT 1 FROM channels WHERE account_id = v_old_account_id
+    UNION ALL SELECT 1 FROM contacts WHERE account_id = v_old_account_id
+    UNION ALL SELECT 1 FROM conversations WHERE account_id = v_old_account_id
+    UNION ALL SELECT 1 FROM broadcasts WHERE account_id = v_old_account_id
+    UNION ALL SELECT 1 FROM automations WHERE account_id = v_old_account_id
+    UNION ALL SELECT 1 FROM flows WHERE account_id = v_old_account_id
+    UNION ALL SELECT 1 FROM pipelines WHERE account_id = v_old_account_id
+    UNION ALL SELECT 1 FROM message_templates WHERE account_id = v_old_account_id
+    UNION ALL SELECT 1 FROM tags WHERE account_id = v_old_account_id
+    UNION ALL SELECT 1 FROM custom_fields WHERE account_id = v_old_account_id
+    UNION ALL SELECT 1 FROM contact_notes WHERE account_id = v_old_account_id
+    UNION ALL SELECT 1 FROM whatsapp_config WHERE account_id = v_old_account_id
+    UNION ALL SELECT 1 FROM stored_objects WHERE account_id=v_old_account_id
+    UNION ALL SELECT 1 FROM ai_configs WHERE account_id=v_old_account_id
+    UNION ALL SELECT 1 FROM ai_knowledge_documents WHERE account_id=v_old_account_id
+    UNION ALL SELECT 1 FROM ai_usage_log WHERE account_id=v_old_account_id
+    UNION ALL SELECT 1 FROM quick_replies WHERE account_id=v_old_account_id
+    UNION ALL SELECT 1 FROM api_keys WHERE account_id=v_old_account_id
+    UNION ALL SELECT 1 FROM webhook_endpoints WHERE account_id=v_old_account_id
+    LIMIT 1
+  ) INTO v_has_data;
+
+  IF v_has_data THEN
+    RAISE EXCEPTION 'Your account already contains data; sign up with a different email to join this one'
+      USING ERRCODE = '23505';
+  END IF;
+
+  -- Move the profile first so the cascade-on-delete of the old
+  -- account doesn't try to nuke this user's profile too.
+  UPDATE profiles
+  SET account_id = v_inv.account_id,
+      account_role = v_inv.role
+  WHERE user_id = v_caller_id;
+
+  UPDATE account_invitations
+  SET accepted_at = NOW(),
+      accepted_by_user_id = v_caller_id
+  WHERE id = v_inv.id;
+
+  -- Clean up the orphan personal account. Empty by the checks
+  -- above, so this is purely housekeeping — no cascades fire
+  -- because no other rows reference it.
+  DELETE FROM accounts WHERE id = v_old_account_id;
+
+  RETURN v_inv.account_id;
+END;
+$$;
+
+-- The old worker-only helper had no channel argument. Remove that ambiguous
+-- signature; future Java callers must select the sender explicitly.
+DROP FUNCTION public.create_broadcast_with_recipients(uuid, uuid, text, text, text, integer, uuid[], jsonb[]);
+CREATE OR REPLACE FUNCTION public.create_broadcast_with_recipients(p_account_id uuid, p_user_id uuid, p_channel_id uuid, p_name text, p_template_name text, p_template_language text, p_total_recipients integer, p_contact_ids uuid[], p_template_params jsonb[]) RETURNS TABLE(broadcast_id uuid, recipient_id uuid, contact_id uuid)
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+DECLARE
+  v_broadcast_id UUID;
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM profiles WHERE user_id=p_user_id AND account_id=p_account_id) THEN
+    RAISE EXCEPTION 'Broadcast user is not a workspace member' USING ERRCODE='42501';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM unnest(p_contact_ids) AS requested(id)
+    LEFT JOIN contacts c ON c.id=requested.id AND c.account_id=p_account_id
+    WHERE c.id IS NULL
+  ) THEN
+    RAISE EXCEPTION 'Broadcast recipient does not belong to workspace' USING ERRCODE='23503';
+  END IF;
+  INSERT INTO broadcasts (
+    account_id, user_id, channel_id, name, template_name,
+    template_language, status, total_recipients
+  )
+  VALUES (
+    p_account_id, p_user_id, p_channel_id, p_name, p_template_name,
+    p_template_language, 'sending', p_total_recipients
+  )
+  RETURNING id INTO v_broadcast_id;
+
+  -- Two-array unnest pairs each contact with its params positionally.
+  -- A shorter params array pads with NULL, which the resume path reads
+  -- as "no params" — the same as a pre-038 row.
+  RETURN QUERY
+  WITH ins AS (
+    INSERT INTO broadcast_recipients (
+      broadcast_id, contact_id, status, template_params
+    )
+    SELECT v_broadcast_id, t.cid, 'pending', t.prm
+    FROM unnest(p_contact_ids, p_template_params) AS t(cid, prm)
+    -- Qualified: a bare `contact_id` collides with the RETURNS TABLE
+    -- output variable of the same name. This is the whole fix.
+    RETURNING id, broadcast_recipients.contact_id
+  )
+  SELECT v_broadcast_id, ins.id, ins.contact_id
+  FROM ins;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.create_broadcast_with_recipients(uuid, uuid, uuid, text, text, text, integer, uuid[], jsonb[]) FROM PUBLIC, wc_app, wc_auth;
+GRANT EXECUTE ON FUNCTION public.create_broadcast_with_recipients(uuid, uuid, uuid, text, text, text, integer, uuid[], jsonb[]) TO wc_worker;
+-- END MIGRATION: V4__workspace_channels.sql
+
+-- BEGIN MIGRATION: V5__channel_connection_health.sql
+-- Public metadata remains in channels; member reads never need credential access.
+ALTER TABLE public.channels
+    ADD COLUMN display_address text,
+    ADD COLUMN connection_status text NOT NULL DEFAULT 'unknown',
+    ADD COLUMN last_checked_at timestamptz,
+    ADD COLUMN last_connection_error text,
+    ADD COLUMN revision bigint NOT NULL DEFAULT 0,
+    ADD CONSTRAINT channels_connection_status_check CHECK (connection_status IN ('unknown','valid','invalid')),
+    ADD CONSTRAINT channels_revision_check CHECK (revision >= 0);
+ALTER TABLE public.whatsapp_config ADD COLUMN meta_app_id text;
+COMMENT ON COLUMN public.channels.connection_status IS 'Credential validity only; not proof of registration, webhook delivery or messaging readiness.';
+COMMENT ON COLUMN public.channels.revision IS 'Optimistic concurrency version for slow provider checks and channel updates.';
+COMMENT ON COLUMN public.whatsapp_config.meta_app_id IS 'App identity verified using Meta token inspection; legacy rows must replace/verify their token before use.';
+-- END MIGRATION: V5__channel_connection_health.sql
+
+-- BEGIN MIGRATION: V6__workspace_meta_apps_and_webhooks.sql
+-- Manual workspace app ownership. A Meta app has one default callback, so do not
+-- duplicate a manually configured app across tenants. Shared platform onboarding
+-- is a distinct future model, not copied workspace app secrets.
+ALTER TABLE public.channels ADD COLUMN provider_display_name text;
+CREATE TABLE public.meta_app_configs (
+    account_id uuid PRIMARY KEY REFERENCES public.accounts(id) ON DELETE CASCADE,
+    integration_id uuid NOT NULL DEFAULT gen_random_uuid() UNIQUE,
+    app_id text NOT NULL UNIQUE CHECK (app_id ~ '^[0-9]{1,40}$'),
+    app_secret text NOT NULL,
+    verify_token text NOT NULL,
+    public_base_url text,
+    revision bigint NOT NULL DEFAULT 0 CHECK (revision >= 0),
+    verified_at timestamptz,
+    last_event_at timestamptz,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    updated_at timestamptz NOT NULL DEFAULT now(),
+    UNIQUE(account_id, integration_id)
+);
+CREATE TRIGGER set_updated_at BEFORE UPDATE ON public.meta_app_configs
+    FOR EACH ROW EXECUTE FUNCTION public.update_updated_at_column();
+ALTER TABLE public.meta_app_configs ENABLE ROW LEVEL SECURITY;
+CREATE POLICY meta_app_admin ON public.meta_app_configs FOR ALL
+    USING (public.is_account_member(account_id,'admin'::public.account_role_enum))
+    WITH CHECK (public.is_account_member(account_id,'admin'::public.account_role_enum));
+GRANT SELECT,INSERT,UPDATE,DELETE ON public.meta_app_configs TO wc_app,wc_worker;
+
+-- Owner-executed, explicitly membership-filtered safe projection; no ciphertext.
+CREATE VIEW public.meta_app_status WITH (security_barrier=true) AS
+SELECT account_id,integration_id,app_id,public_base_url,revision,verified_at,last_event_at
+FROM public.meta_app_configs WHERE public.is_account_member(account_id);
+GRANT SELECT ON public.meta_app_status TO wc_app,wc_worker;
+
+CREATE TABLE public.meta_webhook_events (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    account_id uuid NOT NULL,
+    integration_id uuid NOT NULL,
+    body_sha256 text NOT NULL CHECK (body_sha256 ~ '^[a-f0-9]{64}$'),
+    payload jsonb NOT NULL,
+    received_at timestamptz NOT NULL DEFAULT now(),
+    processing_status text NOT NULL DEFAULT 'pending' CHECK (processing_status IN ('pending','processed','failed')),
+    FOREIGN KEY(account_id,integration_id) REFERENCES public.meta_app_configs(account_id,integration_id) ON DELETE CASCADE,
+    UNIQUE(integration_id,body_sha256)
+);
+CREATE INDEX meta_webhook_events_account_received_idx ON public.meta_webhook_events(account_id,received_at DESC);
+ALTER TABLE public.meta_webhook_events ENABLE ROW LEVEL SECURITY;
+-- Only the reviewed signed-webhook/worker adapter receives raw payload privileges.
+GRANT SELECT,INSERT,UPDATE,DELETE ON public.meta_webhook_events TO wc_worker;
+COMMENT ON TABLE public.meta_webhook_events IS 'Durable signed raw event inbox. Acknowledgement is not Inbox/conversation processing. Exact-body retries deduplicate; semantic provider event deduplication belongs to the future processor.';
+-- END MIGRATION: V6__workspace_meta_apps_and_webhooks.sql
+
+-- BEGIN MIGRATION: V7__flow_draft_revision.sql
+-- Draft editing uses optimistic concurrency; existing graph/storage/RLS is reused.
+ALTER TABLE public.flows ADD COLUMN revision bigint NOT NULL DEFAULT 0 CHECK (revision >= 0);
+CREATE INDEX idx_flows_workspace_updated ON public.flows(account_id, updated_at DESC, id);
+-- END MIGRATION: V7__flow_draft_revision.sql
+
+-- BEGIN MIGRATION: V8__channel_bots_and_delivery_queue.sql
+-- One bot can run on several explicitly chosen numbers, all within its workspace.
+ALTER TABLE public.flows ADD CONSTRAINT flows_account_id_id_key UNIQUE(account_id,id);
+ALTER TABLE public.flows ADD COLUMN activated_at timestamptz;
+-- Prior definitions have no explicit number assignment and must be reviewed first.
+UPDATE public.flows SET status='draft',revision=revision+1 WHERE status='active';
+CREATE TABLE public.flow_channels (
+  account_id uuid NOT NULL,
+  flow_id uuid NOT NULL,
+  channel_id uuid NOT NULL,
+  PRIMARY KEY(flow_id,channel_id),
+  FOREIGN KEY(account_id,flow_id) REFERENCES public.flows(account_id,id) ON DELETE CASCADE,
+  FOREIGN KEY(account_id,channel_id) REFERENCES public.channels(account_id,id)
+);
+CREATE INDEX flow_channels_channel_idx ON public.flow_channels(account_id,channel_id,flow_id);
+ALTER TABLE public.flow_channels ENABLE ROW LEVEL SECURITY;
+CREATE POLICY flow_channels_read ON public.flow_channels FOR SELECT USING(public.is_account_member(account_id));
+CREATE POLICY flow_channels_write ON public.flow_channels FOR ALL
+  USING(public.is_account_member(account_id,'agent'::public.account_role_enum))
+  WITH CHECK(public.is_account_member(account_id,'agent'::public.account_role_enum));
+GRANT SELECT,INSERT,UPDATE,DELETE ON public.flow_channels TO wc_app,wc_worker;
+-- Agents may author bots without gaining access to encrypted provider credentials.
+CREATE VIEW public.bot_channel_targets WITH (security_barrier=true) AS
+SELECT w.account_id,w.channel_id,w.phone_number_id,w.waba_id
+FROM public.whatsapp_config w WHERE public.is_account_member(w.account_id);
+GRANT SELECT ON public.bot_channel_targets TO wc_app,wc_worker;
+
+CREATE TABLE public.bot_inbound_messages (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  account_id uuid NOT NULL,
+  channel_id uuid NOT NULL,
+  provider_message_id text NOT NULL CHECK(length(provider_message_id) BETWEEN 1 AND 500),
+  sender text NOT NULL CHECK(sender ~ '^[0-9]{5,20}$'),
+  message_at timestamptz NOT NULL,
+  received_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE(channel_id,provider_message_id),
+  UNIQUE(account_id,channel_id,id),
+  FOREIGN KEY(account_id,channel_id) REFERENCES public.channels(account_id,id)
+);
+CREATE INDEX bot_inbound_sender_idx ON public.bot_inbound_messages(channel_id,sender,received_at);
+ALTER TABLE public.bot_inbound_messages ENABLE ROW LEVEL SECURITY;
+GRANT SELECT,INSERT,UPDATE,DELETE ON public.bot_inbound_messages TO wc_worker;
+
+CREATE TABLE public.bot_deliveries (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  account_id uuid NOT NULL,
+  channel_id uuid NOT NULL,
+  flow_id uuid NOT NULL,
+  flow_revision bigint NOT NULL,
+  inbound_id uuid NOT NULL UNIQUE,
+  recipient text NOT NULL CHECK(recipient ~ '^[0-9]{5,20}$'),
+  message_at timestamptz NOT NULL,
+  messages jsonb NOT NULL CHECK(jsonb_typeof(messages)='array' AND jsonb_array_length(messages) BETWEEN 1 AND 50),
+  next_index integer NOT NULL DEFAULT 0 CHECK(next_index>=0),
+  status text NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','sending','sent','failed','uncertain','skipped')),
+  provider_ids jsonb NOT NULL DEFAULT '[]'::jsonb,
+  last_error text,
+  created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+  updated_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+  FOREIGN KEY(account_id,channel_id,inbound_id) REFERENCES public.bot_inbound_messages(account_id,channel_id,id),
+  FOREIGN KEY(account_id,flow_id) REFERENCES public.flows(account_id,id),
+  FOREIGN KEY(account_id,channel_id) REFERENCES public.channels(account_id,id)
+);
+CREATE INDEX bot_deliveries_queue_idx ON public.bot_deliveries(created_at,id) WHERE status='pending';
+CREATE INDEX bot_deliveries_flow_idx ON public.bot_deliveries(account_id,flow_id,created_at DESC);
+CREATE INDEX bot_deliveries_recipient_idx ON public.bot_deliveries(channel_id,recipient,created_at,id) WHERE status IN ('pending','sending');
+ALTER TABLE public.bot_deliveries ENABLE ROW LEVEL SECURITY;
+CREATE POLICY bot_deliveries_read ON public.bot_deliveries FOR SELECT USING(public.is_account_member(account_id));
+GRANT SELECT ON public.bot_deliveries TO wc_app;
+GRANT SELECT,INSERT,UPDATE,DELETE ON public.bot_deliveries TO wc_worker;
+CREATE INDEX meta_webhook_pending_idx ON public.meta_webhook_events(received_at,id) WHERE processing_status='pending';
+-- Do not replay the backlog collected before bot execution existed.
+UPDATE public.meta_webhook_events SET processing_status='processed' WHERE processing_status='pending';
+COMMENT ON TABLE public.flow_channels IS 'Explicit tenant-checked bot-to-channel assignments. Existing unassigned drafts need operator selection.';
+COMMENT ON TABLE public.bot_inbound_messages IS 'Semantic per-number message deduplication and first-message history since bot processing was enabled. No access tokens stored.';
+COMMENT ON TABLE public.bot_deliveries IS 'Durable reply snapshot and cursor. Uncertain sends are never retried automatically; sent means Meta accepted, not delivered.';
+-- END MIGRATION: V8__channel_bots_and_delivery_queue.sql
+
+-- BEGIN MIGRATION: V9__automation_media_and_contact_fields.sql
+-- Additive media and contact-variable foundation. Existing bot reply snapshots stay valid.
+ALTER TABLE public.contacts ADD COLUMN first_name text, ADD COLUMN last_name text, ADD COLUMN country text;
+ALTER TABLE public.custom_fields ADD COLUMN field_key text, ADD COLUMN description text;
+UPDATE public.custom_fields SET field_key='field_'||replace(id::text,'-','') WHERE field_key IS NULL;
+ALTER TABLE public.custom_fields ALTER COLUMN field_key SET NOT NULL;
+ALTER TABLE public.custom_fields ADD CONSTRAINT custom_fields_key_format CHECK(field_key ~ '^[a-z][a-z0-9_]{0,63}$');
+ALTER TABLE public.custom_fields ADD CONSTRAINT custom_fields_account_key UNIQUE(account_id,field_key);
+ALTER TABLE public.custom_fields ADD CONSTRAINT custom_fields_account_id_id_key UNIQUE(account_id,id);
+CREATE FUNCTION public.keep_custom_field_identity() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+ IF NEW.field_key IS DISTINCT FROM OLD.field_key OR NEW.field_type IS DISTINCT FROM OLD.field_type THEN
+  RAISE EXCEPTION 'Contact field ID and type are immutable';
+ END IF;
+ RETURN NEW;
+END $$;
+CREATE TRIGGER custom_field_identity BEFORE UPDATE ON public.custom_fields FOR EACH ROW EXECUTE FUNCTION public.keep_custom_field_identity();
+ALTER TABLE public.contact_custom_values ADD COLUMN account_id uuid;
+UPDATE public.contact_custom_values v SET account_id=c.account_id FROM public.contacts c WHERE c.id=v.contact_id;
+ALTER TABLE public.contact_custom_values ALTER COLUMN account_id SET NOT NULL;
+ALTER TABLE public.contact_custom_values ADD CONSTRAINT contact_values_contact_tenant_fk FOREIGN KEY(account_id,contact_id) REFERENCES public.contacts(account_id,id) ON DELETE CASCADE;
+ALTER TABLE public.contact_custom_values ADD CONSTRAINT contact_values_field_tenant_fk FOREIGN KEY(account_id,custom_field_id) REFERENCES public.custom_fields(account_id,id) ON DELETE CASCADE;
+CREATE TABLE public.automation_media (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ account_id uuid NOT NULL REFERENCES public.accounts(id) ON DELETE CASCADE,
+ user_id uuid NOT NULL REFERENCES identity.users(id),
+ filename text NOT NULL CHECK(length(filename) BETWEEN 1 AND 255),
+ media_type text NOT NULL CHECK(media_type IN ('image','video','audio','document')),
+ mime_type text NOT NULL,
+ byte_size bigint NOT NULL CHECK(byte_size>0 AND byte_size<=104857600),
+ created_at timestamptz NOT NULL DEFAULT now(),
+ UNIQUE(account_id,id)
+);
+CREATE INDEX automation_media_gallery_idx ON public.automation_media(account_id,created_at DESC,id);
+ALTER TABLE public.automation_media ENABLE ROW LEVEL SECURITY;
+CREATE POLICY automation_media_read ON public.automation_media FOR SELECT USING(public.is_account_member(account_id));
+CREATE POLICY automation_media_insert ON public.automation_media FOR INSERT WITH CHECK(public.is_account_member(account_id,'agent'::public.account_role_enum));
+GRANT SELECT,INSERT ON public.automation_media TO wc_app;
+GRANT SELECT ON public.automation_media TO wc_worker;
+COMMENT ON TABLE public.automation_media IS 'Private immutable workspace assets. Bytes are stored outside the database; upload to the destination Meta number at send time.';
+COMMENT ON COLUMN public.contact_custom_values.account_id IS 'Composite foreign keys prevent a contact from referring to a field in another workspace.';
+-- END MIGRATION: V9__automation_media_and_contact_fields.sql
+
+-- BEGIN MIGRATION: V10__automation_link_button.sql
+-- Link button configuration stays in flow_nodes.config; existing nodes/data are retained.
+ALTER TABLE public.flow_nodes DROP CONSTRAINT flow_nodes_node_type_check;
+ALTER TABLE public.flow_nodes ADD CONSTRAINT flow_nodes_node_type_check CHECK(node_type IN (
+ 'start','send_buttons','send_list','send_message','send_media','send_link_button',
+ 'collect_input','condition','set_tag','handoff','http_fetch','end'
+));
+-- END MIGRATION: V10__automation_link_button.sql
+
+-- BEGIN MIGRATION: V11__automation_questions.sql
+-- Durable, per-number/customer conversations. Existing flow definitions are retained.
+ALTER TABLE public.flow_nodes DROP CONSTRAINT flow_nodes_node_type_check;
+ALTER TABLE public.flow_nodes ADD CONSTRAINT flow_nodes_node_type_check CHECK(node_type IN (
+ 'start','send_buttons','send_list','send_message','send_media','send_link_button','ask_question',
+ 'collect_input','condition','set_tag','handoff','http_fetch','end'
+));
+CREATE TABLE public.bot_runs (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(), account_id uuid NOT NULL,
+ channel_id uuid NOT NULL, flow_id uuid NOT NULL, flow_revision bigint NOT NULL,
+ recipient text NOT NULL CHECK(recipient ~ '^[0-9]{5,20}$'),
+ node_key text NOT NULL, variables jsonb NOT NULL DEFAULT '{}'::jsonb CHECK(jsonb_typeof(variables)='object'),
+ status text NOT NULL CHECK(status IN ('running','asking','waiting','completed','cancelled','failed')),
+ waiting_since timestamptz, expires_at timestamptz NOT NULL, prompt_provider_id text,
+ created_at timestamptz NOT NULL DEFAULT clock_timestamp(), updated_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+ UNIQUE(account_id,id),
+ FOREIGN KEY(account_id,channel_id) REFERENCES public.channels(account_id,id),
+ FOREIGN KEY(account_id,flow_id) REFERENCES public.flows(account_id,id)
+);
+CREATE UNIQUE INDEX bot_runs_live_recipient ON public.bot_runs(account_id,channel_id,recipient) WHERE status IN ('running','asking','waiting');
+CREATE INDEX bot_runs_live_expiry ON public.bot_runs(expires_at) WHERE status IN ('running','asking','waiting');
+ALTER TABLE public.bot_runs ENABLE ROW LEVEL SECURITY;
+CREATE POLICY bot_runs_read ON public.bot_runs FOR SELECT USING(public.is_account_member(account_id));
+GRANT SELECT ON public.bot_runs TO wc_app;
+GRANT SELECT,INSERT,UPDATE,DELETE ON public.bot_runs TO wc_worker;
+ALTER TABLE public.bot_deliveries ADD COLUMN run_id uuid;
+ALTER TABLE public.bot_deliveries ADD CONSTRAINT bot_deliveries_run_fk FOREIGN KEY(account_id,run_id) REFERENCES public.bot_runs(account_id,id);
+CREATE INDEX bot_deliveries_run_idx ON public.bot_deliveries(run_id) WHERE run_id IS NOT NULL;
+COMMENT ON TABLE public.bot_runs IS 'Durable question wait and run-local variables; waiting arms only after Meta acceptance. Scoped by workspace, channel and recipient.';
+-- END MIGRATION: V11__automation_questions.sql
+
+-- BEGIN MIGRATION: V12__automation_reply_buttons.sql
+ALTER TABLE public.flow_nodes DROP CONSTRAINT flow_nodes_node_type_check;
+ALTER TABLE public.flow_nodes ADD CONSTRAINT flow_nodes_node_type_check CHECK(node_type IN (
+ 'start','send_buttons','send_list','send_message','send_media','send_link_button','ask_question','ask_buttons',
+ 'collect_input','condition','set_tag','handoff','http_fetch','end'
+));
+CREATE TABLE public.bot_button_prompts (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(), account_id uuid NOT NULL,
+ channel_id uuid NOT NULL, flow_id uuid NOT NULL, flow_revision bigint NOT NULL,
+ run_id uuid NOT NULL, recipient text NOT NULL CHECK(recipient ~ '^[0-9]{5,20}$'),
+ node_key text NOT NULL, variables jsonb NOT NULL CHECK(jsonb_typeof(variables)='object'),
+ status text NOT NULL DEFAULT 'queued' CHECK(status IN ('queued','open','consumed','cancelled')),
+ provider_message_id text, started_at timestamptz, expires_at timestamptz NOT NULL,
+ created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+ FOREIGN KEY(account_id,channel_id) REFERENCES public.channels(account_id,id),
+ FOREIGN KEY(account_id,flow_id) REFERENCES public.flows(account_id,id),
+ FOREIGN KEY(account_id,run_id) REFERENCES public.bot_runs(account_id,id),
+ UNIQUE(channel_id,provider_message_id)
+);
+CREATE INDEX bot_button_prompts_recipient ON public.bot_button_prompts(account_id,channel_id,recipient,status);
+CREATE INDEX bot_button_prompts_run ON public.bot_button_prompts(account_id,run_id);
+CREATE INDEX bot_button_prompts_expiry ON public.bot_button_prompts(expires_at) WHERE status IN ('queued','open');
+ALTER TABLE public.bot_button_prompts ENABLE ROW LEVEL SECURITY;
+CREATE POLICY bot_button_prompts_read ON public.bot_button_prompts FOR SELECT USING(public.is_account_member(account_id));
+GRANT SELECT ON public.bot_button_prompts TO wc_app;
+GRANT SELECT,INSERT,UPDATE,DELETE ON public.bot_button_prompts TO wc_worker;
+COMMENT ON TABLE public.bot_button_prompts IS 'Accepted single-use reply-button paths survive carry-on completion; pause, revision, channel and 24-hour validity apply.';
+-- END MIGRATION: V12__automation_reply_buttons.sql
+
+-- BEGIN MIGRATION: V13__automation_http_requests.sql
+-- Durable HTTP execution: no external network I/O inside a database transaction.
+ALTER TABLE public.flow_nodes DROP CONSTRAINT flow_nodes_node_type_check;
+ALTER TABLE public.flow_nodes ADD CONSTRAINT flow_nodes_node_type_check CHECK(node_type IN ('start','send_buttons','send_list','send_message','send_media','send_link_button','ask_question','ask_buttons','http_request','collect_input','condition','set_tag','handoff','http_fetch','end'));
+ALTER TABLE public.bot_deliveries DROP CONSTRAINT bot_deliveries_inbound_id_key;
+ALTER TABLE public.bot_deliveries ADD COLUMN segment_key text NOT NULL DEFAULT '';
+ALTER TABLE public.bot_deliveries ADD CONSTRAINT bot_deliveries_segment_key UNIQUE(inbound_id,segment_key);
+CREATE TABLE public.bot_http_signing_keys (
+ account_id uuid PRIMARY KEY REFERENCES public.accounts(id), current_secret text NOT NULL,
+ previous_secret text, previous_until timestamptz, created_at timestamptz NOT NULL DEFAULT clock_timestamp()
+);
+ALTER TABLE public.bot_http_signing_keys ENABLE ROW LEVEL SECURITY;
+GRANT SELECT,INSERT,UPDATE,DELETE ON public.bot_http_signing_keys TO wc_worker;
+CREATE TABLE public.bot_http_calls (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(), account_id uuid NOT NULL, flow_id uuid NOT NULL,
+ flow_revision bigint NOT NULL,node_key text NOT NULL,run_id uuid,channel_id uuid,inbound_id uuid,
+ recipient text,actor_id uuid,contact_id uuid,test boolean NOT NULL DEFAULT false,
+ status text NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','sending','success','failure','uncertain','cancelled')),
+ method text NOT NULL,address text NOT NULL DEFAULT '',snapshot text,preview text,preview_until timestamptz,
+ attempts int NOT NULL DEFAULT 0 CHECK(attempts BETWEEN 0 AND 2),duration_ms bigint,http_status int,error text,
+ mappings jsonb NOT NULL DEFAULT '[]'::jsonb,attempt_results jsonb NOT NULL DEFAULT '[]'::jsonb,
+ available_at timestamptz NOT NULL DEFAULT clock_timestamp(),started_at timestamptz,
+ created_at timestamptz NOT NULL DEFAULT clock_timestamp(),updated_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+ FOREIGN KEY(account_id,flow_id) REFERENCES public.flows(account_id,id),
+ FOREIGN KEY(account_id,run_id) REFERENCES public.bot_runs(account_id,id),
+ FOREIGN KEY(account_id,channel_id) REFERENCES public.channels(account_id,id),
+ FOREIGN KEY(account_id,channel_id,inbound_id) REFERENCES public.bot_inbound_messages(account_id,channel_id,id),
+ FOREIGN KEY(account_id,contact_id) REFERENCES public.contacts(account_id,id),
+ FOREIGN KEY(actor_id) REFERENCES identity.users(id),
+ CHECK((test AND run_id IS NULL AND actor_id IS NOT NULL) OR (NOT test AND run_id IS NOT NULL AND channel_id IS NOT NULL AND inbound_id IS NOT NULL AND recipient IS NOT NULL)),
+ UNIQUE(account_id,id), UNIQUE(run_id,node_key)
+);
+CREATE INDEX bot_http_calls_queue ON public.bot_http_calls(available_at,created_at,id) WHERE status='pending';
+CREATE INDEX bot_http_calls_flow ON public.bot_http_calls(account_id,flow_id,created_at DESC,id DESC);
+CREATE INDEX bot_http_calls_run ON public.bot_http_calls(account_id,run_id);
+ALTER TABLE public.bot_http_calls ENABLE ROW LEVEL SECURITY;
+GRANT SELECT,INSERT,UPDATE,DELETE ON public.bot_http_calls TO wc_worker;
+-- Session APIs authorize membership then use narrow worker-backed services. No ciphertext grants to wc_app.
+COMMENT ON TABLE public.bot_http_calls IS 'HTTP request snapshots are encrypted and cleared on completion. Interrupted sends are never silently replayed.';
+-- END MIGRATION: V13__automation_http_requests.sql
+
 COMMIT;

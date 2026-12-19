@@ -1,9 +1,9 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "WhatsApp Connect AI - implemented Java auth endpoints",
-    "version": "CP06",
-    "description": "Implemented Java signup, sessions, password recovery, email verification, password change and sign-out-all. Current CP06 delivery is private local capture only, not SMTP. Other settings remain pending."
+    "title": "WhatsApp Connect AI — implemented Java APIs",
+    "version": "Automation HTTP request paths",
+    "description": "Implemented Java authentication, channels, signed webhook intake, channel-bound text/media bots, contact fields and per-contact variables. Private workspace uploads and gallery. Advanced branching/collect-input/AI nodes and public API keys remain pending. Link button nodes send a single CTA URL button with personalized message, URL and optional footer. Durable signed Send HTTP request nodes support bounded public HTTPS calls, success/failure paths, atomic response mappings, protected config handles and asynchronous explicit tests."
   },
   "servers": [
     {
@@ -1059,6 +1059,2766 @@
           }
         }
       }
+    },
+    "/api/dashboard/home": {
+      "get": {
+        "operationId": "getHome",
+        "summary": "Current authenticated user greeting data and date",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "timeZone",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 80,
+              "default": "UTC"
+            },
+            "description": "Browser IANA zone; UTC when omitted."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "No-store; Java chooses user identity and calculates current date. No business metrics.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Home"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid time zone; safe error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired session/membership.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Authentication storage temporarily unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/workspace/channels": {
+      "get": {
+        "operationId": "listWorkspaceChannels",
+        "summary": "List safe workspace channel metadata",
+        "tags": [
+          "Channels"
+        ],
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "No-store response. Credentials and PIN are never returned.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChannelList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required."
+          }
+        }
+      }
+    },
+    "/api/workspace/channels/whatsapp/manual": {
+      "post": {
+        "operationId": "createManualWhatsAppChannel",
+        "summary": "Verify app/token and number ownership, then save an encrypted credential",
+        "tags": [
+          "Channels"
+        ],
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManualChannel"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "No-store response. Credentials and PIN are never returned.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Channel"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or Meta rejected credentials/assets."
+          },
+          "401": {
+            "description": "Session required."
+          },
+          "403": {
+            "description": "Admin/owner required for changes; Origin and masked CSRF header required."
+          },
+          "404": {
+            "description": "Channel not found in current workspace."
+          },
+          "409": {
+            "description": "Stale revision, duplicate number or token needs app binding. Reload; do not automatically repeat provider mutations."
+          },
+          "502": {
+            "description": "Invalid or unreachable Meta response."
+          },
+          "503": {
+            "description": "Provider configuration, encryption, database or Meta temporarily unavailable."
+          }
+        }
+      }
+    },
+    "/api/workspace/channels/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "patch": {
+        "operationId": "updateChannel",
+        "summary": "Rename or verify and replace a token; preserve sender number",
+        "tags": [
+          "Channels"
+        ],
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChannelPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "No-store response. Credentials and PIN are never returned.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Channel"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or Meta rejected credentials/assets."
+          },
+          "401": {
+            "description": "Session required."
+          },
+          "403": {
+            "description": "Admin/owner required for changes; Origin and masked CSRF header required."
+          },
+          "404": {
+            "description": "Channel not found in current workspace."
+          },
+          "409": {
+            "description": "Stale revision, duplicate number or token needs app binding. Reload; do not automatically repeat provider mutations."
+          },
+          "502": {
+            "description": "Invalid or unreachable Meta response."
+          },
+          "503": {
+            "description": "Provider configuration, encryption, database or Meta temporarily unavailable."
+          }
+        }
+      }
+    },
+    "/api/workspace/channels/{id}/test": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "testChannel",
+        "summary": "Inspect credentials; does not enable a disabled channel or prove webhook delivery",
+        "tags": [
+          "Channels"
+        ],
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChannelRevision"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "No-store response. Credentials and PIN are never returned.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Channel"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or Meta rejected credentials/assets."
+          },
+          "401": {
+            "description": "Session required."
+          },
+          "403": {
+            "description": "Admin/owner required for changes; Origin and masked CSRF header required."
+          },
+          "404": {
+            "description": "Channel not found in current workspace."
+          },
+          "409": {
+            "description": "Stale revision, duplicate number or token needs app binding. Reload; do not automatically repeat provider mutations."
+          },
+          "502": {
+            "description": "Invalid or unreachable Meta response."
+          },
+          "503": {
+            "description": "Provider configuration, encryption, database or Meta temporarily unavailable."
+          }
+        }
+      }
+    },
+    "/api/workspace/channels/{id}/subscribe": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "subscribeChannel",
+        "summary": "Explicitly subscribe configured Meta app to WABA",
+        "tags": [
+          "Channels"
+        ],
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChannelRevision"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "No-store response. Credentials and PIN are never returned.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Channel"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or Meta rejected credentials/assets."
+          },
+          "401": {
+            "description": "Session required."
+          },
+          "403": {
+            "description": "Admin/owner required for changes; Origin and masked CSRF header required."
+          },
+          "404": {
+            "description": "Channel not found in current workspace."
+          },
+          "409": {
+            "description": "Stale revision, duplicate number or token needs app binding. Reload; do not automatically repeat provider mutations."
+          },
+          "502": {
+            "description": "Invalid or unreachable Meta response."
+          },
+          "503": {
+            "description": "Provider configuration, encryption, database or Meta temporarily unavailable."
+          }
+        }
+      }
+    },
+    "/api/workspace/channels/{id}/register": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "registerChannel",
+        "summary": "Explicitly register number using a transient six-digit PIN",
+        "tags": [
+          "Channels"
+        ],
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChannelRegistration"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "No-store response. Credentials and PIN are never returned.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Channel"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or Meta rejected credentials/assets."
+          },
+          "401": {
+            "description": "Session required."
+          },
+          "403": {
+            "description": "Admin/owner required for changes; Origin and masked CSRF header required."
+          },
+          "404": {
+            "description": "Channel not found in current workspace."
+          },
+          "409": {
+            "description": "Stale revision, duplicate number or token needs app binding. Reload; do not automatically repeat provider mutations."
+          },
+          "502": {
+            "description": "Invalid or unreachable Meta response."
+          },
+          "503": {
+            "description": "Provider configuration, encryption, database or Meta temporarily unavailable."
+          }
+        }
+      }
+    },
+    "/api/workspace/channels/{id}/reconnect": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "reconnectChannel",
+        "summary": "Inspect credentials then enable channel locally",
+        "tags": [
+          "Channels"
+        ],
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChannelRevision"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "No-store response. Credentials and PIN are never returned.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Channel"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or Meta rejected credentials/assets."
+          },
+          "401": {
+            "description": "Session required."
+          },
+          "403": {
+            "description": "Admin/owner required for changes; Origin and masked CSRF header required."
+          },
+          "404": {
+            "description": "Channel not found in current workspace."
+          },
+          "409": {
+            "description": "Stale revision, duplicate number or token needs app binding. Reload; do not automatically repeat provider mutations."
+          },
+          "502": {
+            "description": "Invalid or unreachable Meta response."
+          },
+          "503": {
+            "description": "Provider configuration, encryption, database or Meta temporarily unavailable."
+          }
+        }
+      }
+    },
+    "/api/workspace/channels/{id}/disconnect": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "disconnectChannel",
+        "summary": "Disable locally while preserving history and Meta subscription",
+        "tags": [
+          "Channels"
+        ],
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChannelRevision"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "No-store response. Credentials and PIN are never returned.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Channel"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or Meta rejected credentials/assets."
+          },
+          "401": {
+            "description": "Session required."
+          },
+          "403": {
+            "description": "Admin/owner required for changes; Origin and masked CSRF header required."
+          },
+          "404": {
+            "description": "Channel not found in current workspace."
+          },
+          "409": {
+            "description": "Stale revision, duplicate number or token needs app binding. Reload; do not automatically repeat provider mutations."
+          },
+          "502": {
+            "description": "Invalid or unreachable Meta response."
+          },
+          "503": {
+            "description": "Provider configuration, encryption, database or Meta temporarily unavailable."
+          }
+        }
+      }
+    },
+    "/api/workspace/meta-app": {
+      "get": {
+        "operationId": "getWorkspaceMetaApp",
+        "summary": "Get workspace app metadata and admin webhook setup values; App Secret is never returned",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "No-store response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetaAppConfig"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required, or invalid webhook signature."
+          },
+          "403": {
+            "description": "Admin role, valid Origin/CSRF or matching challenge token required."
+          },
+          "503": {
+            "description": "Encryption, database or provider unavailable; no success ACK before durable commit."
+          }
+        }
+      },
+      "put": {
+        "operationId": "saveWorkspaceMetaApp",
+        "summary": "Encrypt app credentials, configure callback base and invalidate stale channel health",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MetaAppSave"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "No-store response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetaAppConfig"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or Meta rejected app configuration."
+          },
+          "401": {
+            "description": "Session required, or invalid webhook signature."
+          },
+          "403": {
+            "description": "Admin role, valid Origin/CSRF or matching challenge token required."
+          },
+          "404": {
+            "description": "Integration not found."
+          },
+          "409": {
+            "description": "Revision conflict, app ID assigned elsewhere or channel app binding prevents change."
+          },
+          "503": {
+            "description": "Encryption, database or provider unavailable; no success ACK before durable commit."
+          }
+        }
+      }
+    },
+    "/api/workspace/meta-app/test": {
+      "post": {
+        "operationId": "testWorkspaceMetaApp",
+        "summary": "Check saved app credentials with Meta without holding a database transaction",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "No-store response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "const": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or Meta rejected app configuration."
+          },
+          "401": {
+            "description": "Session required, or invalid webhook signature."
+          },
+          "403": {
+            "description": "Admin role, valid Origin/CSRF or matching challenge token required."
+          },
+          "404": {
+            "description": "Integration not found."
+          },
+          "409": {
+            "description": "Revision conflict, app ID assigned elsewhere or channel app binding prevents change."
+          },
+          "503": {
+            "description": "Encryption, database or provider unavailable; no success ACK before durable commit."
+          }
+        }
+      }
+    },
+    "/api/integrations/meta/webhook/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "verifyMetaWebhook",
+        "summary": "Public challenge with integration-specific verify token",
+        "security": [],
+        "parameters": [
+          {
+            "name": "hub.mode",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "hub.verify_token",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "hub.challenge",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Exact challenge as text/plain, no-store.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin role, valid Origin/CSRF or matching challenge token required."
+          },
+          "404": {
+            "description": "Integration not found."
+          },
+          "503": {
+            "description": "Encryption, database or provider unavailable; no success ACK before durable commit."
+          }
+        }
+      },
+      "post": {
+        "operationId": "receiveSignedMetaWebhook",
+        "summary": "Verify exact-body HMAC and configured assets, durably queue once, then acknowledge; no Inbox processing yet",
+        "security": [],
+        "parameters": [
+          {
+            "name": "X-Hub-Signature-256",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^sha256=[a-fA-F0-9]{64}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "object",
+                  "entry"
+                ],
+                "properties": {
+                  "object": {
+                    "const": "whatsapp_business_account"
+                  },
+                  "entry": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "No-store response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "received": {
+                      "const": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or Meta rejected app configuration."
+          },
+          "401": {
+            "description": "Session required, or invalid webhook signature."
+          },
+          "404": {
+            "description": "Integration not found."
+          },
+          "413": {
+            "description": "Raw body exceeds 256 KiB."
+          },
+          "503": {
+            "description": "Encryption, database or provider unavailable; no success ACK before durable commit."
+          }
+        }
+      }
+    },
+    "/api/workspace/flows": {
+      "get": {
+        "tags": [
+          "Flows"
+        ],
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "operationId": "listWorkspaceFlows",
+        "summary": "List up to 200 recent workspace flows",
+        "responses": {
+          "200": {
+            "description": "No-store response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "flows": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/FlowSummary"
+                      }
+                    },
+                    "canManage": {
+                      "type": "boolean"
+                    },
+                    "hasMore": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Flows"
+        ],
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "operationId": "createDraftFlow",
+        "summary": "Create inactive bot assigned to configured workspace numbers",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "channelIds"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  "channelIds": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 50,
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "No-store response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlowDraft"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Session required"
+          },
+          "403": {
+            "description": "Role, CSRF or Origin rejected"
+          },
+          "404": {
+            "description": "Flow not found in workspace"
+          },
+          "409": {
+            "description": "Stale revision, non-draft or unsupported graph"
+          },
+          "503": {
+            "description": "Database unavailable"
+          }
+        }
+      }
+    },
+    "/api/workspace/flows/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "tags": [
+          "Flows"
+        ],
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "operationId": "getDraftFlow",
+        "summary": "Load bot graph, coordinates, trigger and channel assignments",
+        "responses": {
+          "200": {
+            "description": "No-store response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlowDraft"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Session required"
+          },
+          "403": {
+            "description": "Role, CSRF or Origin rejected"
+          },
+          "404": {
+            "description": "Flow not found in workspace"
+          },
+          "409": {
+            "description": "Stale revision, non-draft or unsupported graph"
+          },
+          "503": {
+            "description": "Database unavailable"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Flows"
+        ],
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "operationId": "saveDraftFlow",
+        "summary": "Save an inactive graph and number assignments using expectedRevision",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FlowUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "No-store response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlowDraft"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Session required"
+          },
+          "403": {
+            "description": "Role, CSRF or Origin rejected"
+          },
+          "404": {
+            "description": "Flow not found in workspace"
+          },
+          "409": {
+            "description": "Stale revision, non-draft or unsupported graph"
+          },
+          "503": {
+            "description": "Database unavailable"
+          }
+        }
+      }
+    },
+    "/api/workspace/flows/{id}/activate": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "post": {
+        "tags": [
+          "Flows"
+        ],
+        "operationId": "activateChannelBot",
+        "summary": "Validate graph and channels, then activate for future incoming messages",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "expectedRevision"
+                ],
+                "properties": {
+                  "expectedRevision": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "No-store updated bot",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlowDraft"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid graph, trigger or channel"
+          },
+          "401": {
+            "description": "Session required"
+          },
+          "403": {
+            "description": "Role/CSRF/Origin denied"
+          },
+          "404": {
+            "description": "Flow not found in workspace"
+          },
+          "409": {
+            "description": "Stale revision or already in requested state"
+          }
+        }
+      }
+    },
+    "/api/workspace/flows/{id}/pause": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "post": {
+        "tags": [
+          "Flows"
+        ],
+        "operationId": "pauseChannelBot",
+        "summary": "Pause bot; queued steps skip, an in-flight send may finish",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "expectedRevision"
+                ],
+                "properties": {
+                  "expectedRevision": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "No-store updated bot",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlowDraft"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid graph, trigger or channel"
+          },
+          "401": {
+            "description": "Session required"
+          },
+          "403": {
+            "description": "Role/CSRF/Origin denied"
+          },
+          "404": {
+            "description": "Flow not found in workspace"
+          },
+          "409": {
+            "description": "Stale revision or already in requested state"
+          }
+        }
+      }
+    },
+    "/api/workspace/contact-fields": {
+      "get": {
+        "operationId": "listContactFields",
+        "summary": "List custom contact fields; built-ins are returned by variables API",
+        "tags": [
+          "Contacts"
+        ],
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "description": "Workspace-isolated session read. No-store response.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "fields": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ContactField"
+                      }
+                    },
+                    "canManage": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "fields",
+                    "canManage"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or unsupported media"
+          },
+          "401": {
+            "description": "Session required"
+          },
+          "403": {
+            "description": "Role, CSRF or Origin rejected"
+          },
+          "404": {
+            "description": "Object not found in workspace"
+          },
+          "409": {
+            "description": "Duplicate Field ID/phone"
+          },
+          "413": {
+            "description": "Upload too large"
+          },
+          "503": {
+            "description": "Storage or database unavailable"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createContactField",
+        "summary": "Create immutable-key contact field (owner/admin)",
+        "tags": [
+          "Contacts"
+        ],
+        "security": [
+          {
+            "SessionCookie": [],
+            "CsrfHeader": []
+          }
+        ],
+        "description": "Browser session, agent/admin role, CSRF and allowed Origin required. No-store response.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContactFieldInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactField"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or unsupported media"
+          },
+          "401": {
+            "description": "Session required"
+          },
+          "403": {
+            "description": "Role, CSRF or Origin rejected"
+          },
+          "404": {
+            "description": "Object not found in workspace"
+          },
+          "409": {
+            "description": "Duplicate Field ID/phone"
+          },
+          "413": {
+            "description": "Upload too large"
+          },
+          "503": {
+            "description": "Storage or database unavailable"
+          }
+        }
+      }
+    },
+    "/api/workspace/variables": {
+      "get": {
+        "operationId": "listContactVariables",
+        "summary": "List built-in and custom variables for insertion",
+        "tags": [
+          "Contacts"
+        ],
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "description": "Workspace-isolated session read. No-store response.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "variables": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ContactVariable"
+                      }
+                    }
+                  },
+                  "required": [
+                    "variables"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or unsupported media"
+          },
+          "401": {
+            "description": "Session required"
+          },
+          "403": {
+            "description": "Role, CSRF or Origin rejected"
+          },
+          "404": {
+            "description": "Object not found in workspace"
+          },
+          "409": {
+            "description": "Duplicate Field ID/phone"
+          },
+          "413": {
+            "description": "Upload too large"
+          },
+          "503": {
+            "description": "Storage or database unavailable"
+          }
+        }
+      }
+    },
+    "/api/workspace/contacts": {
+      "get": {
+        "operationId": "listContacts",
+        "summary": "List up to 100 recent contacts, optionally filtered",
+        "tags": [
+          "Contacts"
+        ],
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "description": "Workspace-isolated session read. No-store response.",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "contacts": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ContactRecord"
+                      }
+                    }
+                  },
+                  "required": [
+                    "contacts"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or unsupported media"
+          },
+          "401": {
+            "description": "Session required"
+          },
+          "403": {
+            "description": "Role, CSRF or Origin rejected"
+          },
+          "404": {
+            "description": "Object not found in workspace"
+          },
+          "409": {
+            "description": "Duplicate Field ID/phone"
+          },
+          "413": {
+            "description": "Upload too large"
+          },
+          "503": {
+            "description": "Storage or database unavailable"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createContact",
+        "summary": "Create contact with typed custom values",
+        "tags": [
+          "Contacts"
+        ],
+        "security": [
+          {
+            "SessionCookie": [],
+            "CsrfHeader": []
+          }
+        ],
+        "description": "Browser session, agent/admin role, CSRF and allowed Origin required. No-store response.",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContactInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or unsupported media"
+          },
+          "401": {
+            "description": "Session required"
+          },
+          "403": {
+            "description": "Role, CSRF or Origin rejected"
+          },
+          "404": {
+            "description": "Object not found in workspace"
+          },
+          "409": {
+            "description": "Duplicate Field ID/phone"
+          },
+          "413": {
+            "description": "Upload too large"
+          },
+          "503": {
+            "description": "Storage or database unavailable"
+          }
+        }
+      }
+    },
+    "/api/workspace/contacts/{id}": {
+      "get": {
+        "operationId": "getContact",
+        "summary": "Read workspace contact and its values",
+        "tags": [
+          "Contacts"
+        ],
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "description": "Workspace-isolated session read. No-store response.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or unsupported media"
+          },
+          "401": {
+            "description": "Session required"
+          },
+          "403": {
+            "description": "Role, CSRF or Origin rejected"
+          },
+          "404": {
+            "description": "Object not found in workspace"
+          },
+          "409": {
+            "description": "Duplicate Field ID/phone"
+          },
+          "413": {
+            "description": "Upload too large"
+          },
+          "503": {
+            "description": "Storage or database unavailable"
+          }
+        }
+      },
+      "put": {
+        "operationId": "replaceContact",
+        "summary": "Replace editable contact attributes and custom values atomically",
+        "tags": [
+          "Contacts"
+        ],
+        "security": [
+          {
+            "SessionCookie": [],
+            "CsrfHeader": []
+          }
+        ],
+        "description": "Browser session, agent/admin role, CSRF and allowed Origin required. No-store response.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContactInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or unsupported media"
+          },
+          "401": {
+            "description": "Session required"
+          },
+          "403": {
+            "description": "Role, CSRF or Origin rejected"
+          },
+          "404": {
+            "description": "Object not found in workspace"
+          },
+          "409": {
+            "description": "Duplicate Field ID/phone"
+          },
+          "413": {
+            "description": "Upload too large"
+          },
+          "503": {
+            "description": "Storage or database unavailable"
+          }
+        }
+      }
+    },
+    "/api/workspace/media": {
+      "get": {
+        "operationId": "listMediaAssets",
+        "summary": "List 50 private assets per page; use nextCursor for older files",
+        "tags": [
+          "Media"
+        ],
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "description": "Workspace-isolated session read. No-store response.",
+        "parameters": [
+          {
+            "name": "type",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "image",
+                "video",
+                "audio",
+                "document"
+              ]
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "assets": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/MediaAsset"
+                      }
+                    },
+                    "nextCursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "assets"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or unsupported media"
+          },
+          "401": {
+            "description": "Session required"
+          },
+          "403": {
+            "description": "Role, CSRF or Origin rejected"
+          },
+          "404": {
+            "description": "Object not found in workspace"
+          },
+          "409": {
+            "description": "Duplicate Field ID/phone"
+          },
+          "413": {
+            "description": "Upload too large"
+          },
+          "503": {
+            "description": "Storage or database unavailable"
+          }
+        }
+      },
+      "post": {
+        "operationId": "uploadMediaAsset",
+        "summary": "Upload validated private media (agent or above)",
+        "tags": [
+          "Media"
+        ],
+        "security": [
+          {
+            "SessionCookie": [],
+            "CsrfHeader": []
+          }
+        ],
+        "description": "Browser session, agent/admin role, CSRF and allowed Origin required. No-store response.",
+        "parameters": [
+          {
+            "name": "type",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "image",
+                "video",
+                "audio",
+                "document"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                },
+                "required": [
+                  "file"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaAsset"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or unsupported media"
+          },
+          "401": {
+            "description": "Session required"
+          },
+          "403": {
+            "description": "Role, CSRF or Origin rejected"
+          },
+          "404": {
+            "description": "Object not found in workspace"
+          },
+          "409": {
+            "description": "Duplicate Field ID/phone"
+          },
+          "413": {
+            "description": "Upload too large"
+          },
+          "503": {
+            "description": "Storage or database unavailable"
+          }
+        }
+      }
+    },
+    "/api/workspace/media/{id}/content": {
+      "get": {
+        "operationId": "downloadMediaAsset",
+        "summary": "Download workspace asset as attachment",
+        "tags": [
+          "Media"
+        ],
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "description": "Workspace-isolated session read. No-store response.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Private no-store attachment; nosniff",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required"
+          },
+          "404": {
+            "description": "File not found in workspace"
+          }
+        }
+      }
+    },
+    "/api/workspace/flows/{flow}/http/test": {
+      "parameters": [
+        {
+          "name": "flow",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "post": {
+        "tags": [
+          "HTTP automation"
+        ],
+        "operationId": "testFlowHttpRequest",
+        "summary": "Queue an explicit HTTP test using the unsaved step configuration",
+        "description": "Agent or higher; owned inactive flow and expected revision. Creates an asynchronous pending call. This can perform real external actions. Uses the same signed, public-HTTPS-only bounded transport as runtime; tests never execute successors, send WhatsApp messages or persist response mappings to contacts. Requires session, CSRF cookie and masked token header, and an exactly allowed Origin.",
+        "security": [
+          {
+            "SessionCookie": [],
+            "CsrfCookie": [],
+            "CsrfHeader": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "No-store response",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                },
+                "description": "Sensitive session responses must not be stored."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpCall"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid bounded input, template, mapping, cursor or protected handle.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Workspace role, CSRF or exact Origin rejected.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Owned flow or call not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Stale revision, active bot, busy test limit or signing rotation grace period.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Workspace already has three pending/sending tests or ten tests within one minute.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database or encryption unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HttpTestInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/workspace/flows/{flow}/http/reveal": {
+      "parameters": [
+        {
+          "name": "flow",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "post": {
+        "tags": [
+          "HTTP automation"
+        ],
+        "operationId": "revealFlowHttpConfig",
+        "summary": "Explicitly reveal protected configuration for an owned HTTP step",
+        "description": "Agent or higher; validates expected revision and node ownership. Returns literal header and query values only on this explicit no-store read. Requires session, CSRF cookie and masked token header, and an exactly allowed Origin.",
+        "security": [
+          {
+            "SessionCookie": [],
+            "CsrfCookie": [],
+            "CsrfHeader": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "No-store response",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                },
+                "description": "Sensitive session responses must not be stored."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "config": {
+                      "$ref": "#/components/schemas/BotHttpRequest"
+                    }
+                  },
+                  "required": [
+                    "config"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid bounded input, template, mapping, cursor or protected handle.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Workspace role, CSRF or exact Origin rejected.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Owned flow or call not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Stale revision, active bot, busy test limit or signing rotation grace period.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database or encryption unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HttpRevealInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/workspace/flows/{flow}/http/calls": {
+      "parameters": [
+        {
+          "name": "flow",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "tags": [
+          "HTTP automation"
+        ],
+        "operationId": "listFlowHttpCalls",
+        "summary": "List recent calls without request secrets or response previews",
+        "description": "Viewer or higher. Newest first, at most 20 rows; cursor is a call UUID owned by this flow. Historical calls remain discoverable after node deletion. Metadata retained for 30 days.",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "nodeKey",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 80
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "No-store response",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                },
+                "description": "Sensitive session responses must not be stored."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpCallList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid bounded input, template, mapping, cursor or protected handle.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Workspace role, CSRF or exact Origin rejected.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Owned flow or call not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Stale revision, active bot, busy test limit or signing rotation grace period.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database or encryption unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/workspace/flows/{flow}/http/calls/{call}": {
+      "parameters": [
+        {
+          "name": "flow",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "call",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "tags": [
+          "HTTP automation"
+        ],
+        "operationId": "getFlowHttpCall",
+        "summary": "Read owned call state and an eligible initiating-actor test preview",
+        "description": "Agent or higher. Temporary test mapping preview is visible only to its initiating actor for 10 minutes; list endpoints never include it. Poll pending/sending calls.",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "No-store response",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                },
+                "description": "Sensitive session responses must not be stored."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpCall"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid bounded input, template, mapping, cursor or protected handle.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Workspace role, CSRF or exact Origin rejected.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Owned flow or call not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Stale revision, active bot, busy test limit or signing rotation grace period.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database or encryption unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/workspace/http-signing": {
+      "get": {
+        "tags": [
+          "HTTP automation"
+        ],
+        "operationId": "getHttpSigningStatus",
+        "summary": "Read workspace signing metadata",
+        "description": "Agent or higher. Reports metadata only. GET does not create a key; first execution or owner/admin reveal creates one atomically.",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "No-store response",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                },
+                "description": "Sensitive session responses must not be stored."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpSigningStatus"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid bounded input, template, mapping, cursor or protected handle.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Workspace role, CSRF or exact Origin rejected.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Owned flow or call not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Stale revision, active bot, busy test limit or signing rotation grace period.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database or encryption unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/workspace/http-signing/reveal": {
+      "post": {
+        "tags": [
+          "HTTP automation"
+        ],
+        "operationId": "revealHttpSigningSecret",
+        "summary": "Reveal the current workspace signing secret",
+        "description": "Owner/admin only. Lazily generates an initial cryptographically random whsec_ key if absent. Keys are purpose-encrypted and separate from Meta credentials. Requires session, CSRF cookie and masked token header, and an exactly allowed Origin.",
+        "security": [
+          {
+            "SessionCookie": [],
+            "CsrfCookie": [],
+            "CsrfHeader": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "No-store response",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                },
+                "description": "Sensitive session responses must not be stored."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpSigningSecret"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid bounded input, template, mapping, cursor or protected handle.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Workspace role, CSRF or exact Origin rejected.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Owned flow or call not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Stale revision, active bot, busy test limit or signing rotation grace period.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database or encryption unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/workspace/http-signing/rotate": {
+      "post": {
+        "tags": [
+          "HTTP automation"
+        ],
+        "operationId": "rotateHttpSigningSecret",
+        "summary": "Create or rotate the workspace signing secret",
+        "description": "Owner/admin only. First creation has no previous key. Rotation retains the encrypted previous key for 24 hours and emits both v1 HMAC-SHA256 signatures. A further rotation during that grace period returns 409. Protocol signs UTF-8 timestamp + dot + logical call UUID + dot followed by the exact body bytes; headers X-WhatsApp-Connect-Id, X-WhatsApp-Connect-Timestamp and X-WhatsApp-Connect-Signature accompany stable Idempotency-Key. Requires session, CSRF cookie and masked token header, and an exactly allowed Origin.",
+        "security": [
+          {
+            "SessionCookie": [],
+            "CsrfCookie": [],
+            "CsrfHeader": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "No-store response",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                },
+                "description": "Sensitive session responses must not be stored."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpSigningStatus"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid bounded input, template, mapping, cursor or protected handle.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Workspace role, CSRF or exact Origin rejected.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Owned flow or call not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Stale revision, active bot, busy test limit or signing rotation grace period.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database or encryption unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/workspace/http-contacts": {
+      "get": {
+        "tags": [
+          "HTTP automation"
+        ],
+        "operationId": "listHttpTestContacts",
+        "summary": "Search every workspace contact with bounded cursor pagination",
+        "description": "Agent or higher. Literal escaped search; UUID ascending order, 50 results per page. nextCursor is the last returned UUID when more results remain.",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "default": ""
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "maxLength": 36
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "No-store response",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                },
+                "description": "Sensitive session responses must not be stored."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpContactPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid bounded input, template, mapping, cursor or protected handle.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Workspace role, CSRF or exact Origin rejected.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Owned flow or call not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Stale revision, active bot, busy test limit or signing rotation grace period.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database or encryption unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1229,6 +3989,1561 @@
             "$ref": "#/components/schemas/Account"
           }
         }
+      },
+      "Home": {
+        "type": "object",
+        "required": [
+          "displayName",
+          "currentDate",
+          "timeZone"
+        ],
+        "properties": {
+          "displayName": {
+            "type": "string",
+            "description": "Name selected from the authenticated database identity."
+          },
+          "currentDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "timeZone": {
+            "type": "string",
+            "description": "Validated Java time-zone ID."
+          }
+        }
+      },
+      "Channel": {
+        "type": "object",
+        "required": [
+          "id",
+          "channelType",
+          "name",
+          "enabled",
+          "connectionStatus",
+          "revision"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "channelType": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "displayAddress": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "connectionStatus": {
+            "type": "string",
+            "enum": [
+              "unknown",
+              "valid",
+              "invalid"
+            ]
+          },
+          "lastCheckedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "lastError": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "phoneNumberId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "wabaId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "registeredAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "subscribedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "providerDisplayName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "ChannelList": {
+        "type": "object",
+        "required": [
+          "channels",
+          "canManage",
+          "providerConfigured",
+          "graphVersion",
+          "embeddedSignupEnabled",
+          "webhookSupported"
+        ],
+        "properties": {
+          "channels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Channel"
+            }
+          },
+          "canManage": {
+            "type": "boolean"
+          },
+          "providerConfigured": {
+            "type": "boolean"
+          },
+          "graphVersion": {
+            "type": "string"
+          },
+          "embeddedSignupEnabled": {
+            "const": false
+          },
+          "webhookSupported": {
+            "const": true
+          }
+        }
+      },
+      "ManualChannel": {
+        "type": "object",
+        "required": [
+          "name",
+          "phoneNumberId",
+          "wabaId",
+          "accessToken"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "phoneNumberId": {
+            "type": "string",
+            "pattern": "^[0-9]{1,40}$"
+          },
+          "wabaId": {
+            "type": "string",
+            "pattern": "^[0-9]{1,40}$"
+          },
+          "accessToken": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 8192,
+            "pattern": "^\\S+$",
+            "writeOnly": true
+          }
+        }
+      },
+      "ChannelRevision": {
+        "type": "object",
+        "required": [
+          "expectedRevision"
+        ],
+        "properties": {
+          "expectedRevision": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          }
+        }
+      },
+      "ChannelPatch": {
+        "type": "object",
+        "required": [
+          "expectedRevision",
+          "name"
+        ],
+        "properties": {
+          "expectedRevision": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "accessToken": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 8192,
+            "pattern": "^\\S+$",
+            "writeOnly": true
+          }
+        }
+      },
+      "ChannelRegistration": {
+        "type": "object",
+        "required": [
+          "expectedRevision",
+          "pin"
+        ],
+        "properties": {
+          "expectedRevision": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "pin": {
+            "type": "string",
+            "pattern": "^[0-9]{6}$",
+            "writeOnly": true
+          }
+        }
+      },
+      "MetaAppConfig": {
+        "type": "object",
+        "required": [
+          "configured",
+          "encryptionReady",
+          "revision"
+        ],
+        "properties": {
+          "configured": {
+            "type": "boolean"
+          },
+          "encryptionReady": {
+            "type": "boolean"
+          },
+          "appId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": -1
+          },
+          "integrationId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "publicBaseUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "callbackUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "verifyToken": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Admin-only webhook challenge token, intentionally returned for configuring Meta. Never a Graph access token or App Secret."
+          },
+          "verifiedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "lastEventAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "MetaAppSave": {
+        "type": "object",
+        "required": [
+          "appId",
+          "expectedRevision"
+        ],
+        "properties": {
+          "appId": {
+            "type": "string",
+            "pattern": "^[0-9]{1,40}$"
+          },
+          "appSecret": {
+            "type": "string",
+            "maxLength": 4096,
+            "pattern": "^\\S*$",
+            "writeOnly": true,
+            "description": "Required for initial setup; omit to retain existing encrypted secret."
+          },
+          "publicBaseUrl": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 300,
+            "description": "Public HTTPS base URL only, no path/query/credentials; omit/empty until tunnel exists."
+          },
+          "expectedRevision": {
+            "type": "integer",
+            "minimum": -1,
+            "description": "-1 for initial setup, then current returned revision."
+          }
+        }
+      },
+      "FlowSummary": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "status",
+          "triggerType",
+          "revision",
+          "updatedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 1000
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "active",
+              "archived"
+            ]
+          },
+          "triggerType": {
+            "type": "string",
+            "enum": [
+              "manual",
+              "keyword",
+              "first_inbound_message"
+            ]
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "channelIds": {
+            "type": "array",
+            "minItems": 0,
+            "maxItems": 50,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "stepCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "lastDeliveryStatus": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "pending",
+              "sending",
+              "sent",
+              "failed",
+              "uncertain",
+              "skipped",
+              null
+            ]
+          },
+          "lastDeliveryError": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "FlowDraft": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "status",
+          "triggerType",
+          "revision",
+          "updatedAt",
+          "channelIds",
+          "keywords",
+          "messages",
+          "nodes",
+          "matchMode"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 1000
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "active",
+              "archived"
+            ]
+          },
+          "triggerType": {
+            "type": "string",
+            "enum": [
+              "manual",
+              "keyword",
+              "first_inbound_message"
+            ]
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "channelIds": {
+            "type": "array",
+            "minItems": 0,
+            "maxItems": 50,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "keywords": {
+            "type": "array",
+            "maxItems": 30,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          },
+          "messages": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "string",
+              "maxLength": 4096
+            }
+          },
+          "nodes": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 52,
+            "items": {
+              "$ref": "#/components/schemas/BotNode"
+            }
+          },
+          "matchMode": {
+            "type": "string",
+            "enum": [
+              "has_word",
+              "exact",
+              "contains"
+            ]
+          }
+        }
+      },
+      "FlowUpdate": {
+        "type": "object",
+        "required": [
+          "name",
+          "triggerType",
+          "keywords",
+          "expectedRevision"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 1000
+          },
+          "triggerType": {
+            "type": "string",
+            "enum": [
+              "manual",
+              "keyword",
+              "first_inbound_message"
+            ]
+          },
+          "keywords": {
+            "type": "array",
+            "maxItems": 30,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          },
+          "messages": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "string",
+              "maxLength": 4096
+            }
+          },
+          "expectedRevision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "channelIds": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 50,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "nodes": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 52,
+            "items": {
+              "$ref": "#/components/schemas/BotNode"
+            }
+          },
+          "matchMode": {
+            "type": "string",
+            "enum": [
+              "has_word",
+              "exact",
+              "contains"
+            ]
+          }
+        },
+        "description": "New clients send nodes and channelIds. Legacy messages array remains accepted instead of nodes; never send both. Active bots must be paused before editing."
+      },
+      "BotNode": {
+        "type": "object",
+        "required": [
+          "key",
+          "type",
+          "text",
+          "nextNodeKey",
+          "x",
+          "y"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_-]{1,80}$"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "start",
+              "send_message",
+              "send_media",
+              "end",
+              "send_link_button",
+              "ask_question",
+              "ask_buttons",
+              "http_request"
+            ]
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 4096
+          },
+          "nextNodeKey": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "x": {
+            "type": "integer",
+            "minimum": -100000,
+            "maximum": 100000
+          },
+          "y": {
+            "type": "integer",
+            "minimum": -100000,
+            "maximum": 100000
+          },
+          "media": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BotMedia"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "linkButton": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BotLinkButton"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "question": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BotQuestion"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "buttons": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BotButtons"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "httpRequest": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BotHttpRequest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "BotMedia": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "image",
+              "video",
+              "audio",
+              "document"
+            ]
+          },
+          "url": {
+            "type": "string",
+            "maxLength": 2048
+          },
+          "assetId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "caption": {
+            "type": "string",
+            "maxLength": 1024
+          },
+          "filename": {
+            "type": "string",
+            "maxLength": 255
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "ContactFieldInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,63}$"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "text",
+              "number",
+              "date",
+              "dropdown"
+            ]
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 1000
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "maxItems": 100
+          }
+        },
+        "required": [
+          "name",
+          "key",
+          "type"
+        ]
+      },
+      "ContactField": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,63}$"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "text",
+              "number",
+              "date",
+              "dropdown"
+            ]
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 1000
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "maxItems": 100
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "key",
+          "type",
+          "options",
+          "createdAt"
+        ]
+      },
+      "ContactInput": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "firstName": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "lastName": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 254
+          },
+          "country": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "values": {
+            "type": "object",
+            "maxProperties": 100,
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 4096
+            }
+          }
+        },
+        "required": [
+          "phone",
+          "firstName",
+          "lastName",
+          "email",
+          "country",
+          "values"
+        ]
+      },
+      "ContactRecord": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "firstName": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "lastName": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 254
+          },
+          "country": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "values": {
+            "type": "object",
+            "maxProperties": 100,
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 4096
+            }
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fullName": {
+            "type": "string",
+            "maxLength": 201
+          }
+        },
+        "required": [
+          "id",
+          "phone",
+          "firstName",
+          "lastName",
+          "email",
+          "country",
+          "values",
+          "fullName"
+        ]
+      },
+      "MediaAsset": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "filename": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "mediaType": {
+            "type": "string",
+            "enum": [
+              "image",
+              "video",
+              "audio",
+              "document"
+            ]
+          },
+          "mimeType": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "byteSize": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 104857600
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "filename",
+          "mediaType",
+          "mimeType",
+          "byteSize",
+          "createdAt"
+        ]
+      },
+      "ContactVariable": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "group": {
+            "type": "string",
+            "enum": [
+              "Contact",
+              "Custom fields"
+            ]
+          },
+          "type": {
+            "type": "string",
+            "maxLength": 30
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "group",
+          "type"
+        ]
+      },
+      "BotLinkButton": {
+        "type": "object",
+        "required": [
+          "buttonText"
+        ],
+        "properties": {
+          "buttonText": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 2048
+          },
+          "footer": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 1000,
+            "description": "May contain variable placeholders; resolved footer must fit60 characters."
+          }
+        },
+        "description": "Draft fields may be incomplete. Activation requires body, buttonText and a public HTTPS URL. Body resolves to1–1024 characters."
+      },
+      "BotQuestion": {
+        "type": "object",
+        "required": [
+          "expected",
+          "variable",
+          "options",
+          "allowSkip",
+          "invalidReply"
+        ],
+        "properties": {
+          "expected": {
+            "type": "string",
+            "enum": [
+              "text",
+              "email",
+              "phone",
+              "number",
+              "choice"
+            ]
+          },
+          "variable": {
+            "type": "string",
+            "maxLength": 50,
+            "description": "Activation requires lowercase identifier; later nodes insert {{flow.name}}."
+          },
+          "options": {
+            "type": "array",
+            "maxItems": 10,
+            "items": {
+              "type": "string",
+              "maxLength": 24
+            }
+          },
+          "customField": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 64,
+            "description": "Optional workspace custom-field key. Type compatibility checked at activation."
+          },
+          "allowSkip": {
+            "type": "boolean",
+            "description": "Customer can type skip; preserves any existing custom field."
+          },
+          "invalidReply": {
+            "type": "string",
+            "maxLength": 4096,
+            "description": "Required; resolves to at most1024 characters."
+          }
+        },
+        "description": "Question text is BotNode.text. Stops execution until a new valid answer. Question plus optional skip hint resolves to at most1024 characters. Drafts may be incomplete."
+      },
+      "BotChoice": {
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "nextNodeKey"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_-]{1,80}$"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "nextNodeKey": {
+            "type": "string",
+            "maxLength": 80
+          }
+        }
+      },
+      "BotButtons": {
+        "type": "object",
+        "required": [
+          "choices",
+          "carryOn"
+        ],
+        "properties": {
+          "choices": {
+            "type": "array",
+            "maxItems": 3,
+            "items": {
+              "$ref": "#/components/schemas/BotChoice"
+            }
+          },
+          "footer": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 1000,
+            "description": "Resolved footer at most60 characters."
+          },
+          "carryOn": {
+            "type": "boolean",
+            "description": "Default path proceeds immediately; accepted buttons remain single-use within expiry."
+          },
+          "header": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BotMedia"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Only image/video/document; no audio. Upload asset or public HTTPS URL."
+          }
+        },
+        "description": "Prompt is BotNode.text. Activation requires1–3 unique labels and every option/default path connected to End. Node.nextNodeKey is No match / other and carry-on default."
+      },
+      "BotHttpHeader": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "value": {
+            "type": "string",
+            "description": "Literal values are encrypted at rest. Ordinary graph reads return an opaque protected handle, retained unchanged on save; handles are bound to account, flow, node and header name. Variable-only references remain visible."
+          }
+        },
+        "required": [
+          "name",
+          "value"
+        ]
+      },
+      "BotHttpMapping": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "maxLength": 256,
+            "description": "Bounded object-property and zero-based array-index path; no expressions, wildcards or scripts."
+          },
+          "target": {
+            "type": "string",
+            "enum": [
+              "variable",
+              "custom"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "description": "Flow variable name or existing workspace custom-field key.",
+            "pattern": "^[a-zA-Z_][a-zA-Z0-9_]{0,63}$"
+          }
+        },
+        "required": [
+          "path",
+          "target",
+          "name"
+        ]
+      },
+      "BotHttpRequest": {
+        "type": "object",
+        "properties": {
+          "method": {
+            "type": "string",
+            "enum": [
+              "GET",
+              "POST",
+              "PUT",
+              "PATCH",
+              "DELETE",
+              "HEAD",
+              "OPTIONS"
+            ]
+          },
+          "url": {
+            "type": "string",
+            "description": "Public HTTPS address or contact-value template. Literal query values are encrypted at rest and replaced by account/flow/node/query-slot-bound opaque handles on ordinary reads. Reveal explicitly through the no-store owned-node endpoint."
+          },
+          "headers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BotHttpHeader"
+            },
+            "maxItems": 20
+          },
+          "bodyType": {
+            "type": "string",
+            "enum": [
+              "contact",
+              "custom"
+            ]
+          },
+          "body": {
+            "type": "string",
+            "description": "Custom JSON template; GET/HEAD transmit no body. Substitution occurs within parsed JSON string values."
+          },
+          "retry": {
+            "type": "boolean",
+            "description": "At most one retry for eligible transient failures; identical request bytes and logical Idempotency-Key. Interrupted transmissions become uncertain and are never automatically replayed."
+          },
+          "mappings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BotHttpMapping"
+            },
+            "maxItems": 20
+          },
+          "successNodeKey": {
+            "type": "string"
+          },
+          "failureNodeKey": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "method",
+          "url",
+          "headers",
+          "bodyType",
+          "body",
+          "retry",
+          "mappings",
+          "successNodeKey",
+          "failureNodeKey"
+        ],
+        "description": "Send HTTP request configuration. Success requires a 2xx result and all mappings valid; writes and progression are atomic. Mapped flow variables are available only on Success; merges expose the intersection. Both explicit edges must reach End before activation."
+      },
+      "HttpTestInput": {
+        "type": "object",
+        "properties": {
+          "nodeKey": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_-]{1,80}$"
+          },
+          "expectedRevision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "config": {
+            "$ref": "#/components/schemas/BotHttpRequest"
+          },
+          "contactId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "variables": {
+            "type": "object",
+            "maxProperties": 50,
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 4096
+            },
+            "description": "Test values for definitely available upstream variables only."
+          }
+        },
+        "required": [
+          "nodeKey",
+          "expectedRevision",
+          "config"
+        ]
+      },
+      "HttpRevealInput": {
+        "type": "object",
+        "properties": {
+          "nodeKey": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "expectedRevision": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "nodeKey",
+          "expectedRevision"
+        ]
+      },
+      "HttpAttempt": {
+        "type": "object",
+        "properties": {
+          "attempt": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2
+          },
+          "httpStatus": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "durationMs": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "responseBytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "contentType": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": []
+      },
+      "HttpCall": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nodeKey": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "sending",
+              "success",
+              "failure",
+              "uncertain",
+              "cancelled"
+            ]
+          },
+          "method": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string",
+            "description": "Redacted host/path summary without query values."
+          },
+          "test": {
+            "type": "boolean"
+          },
+          "attempts": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2
+          },
+          "durationMs": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "httpStatus": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Sanitized request or mapping outcome; no credentials or arbitrary response content."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "mappings": {
+            "type": "array",
+            "items": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/BotHttpMapping"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "saved",
+                        "preview",
+                        "not_saved"
+                      ]
+                    },
+                    "error": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "attemptResults": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HttpAttempt"
+            }
+          },
+          "preview": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Only in the initiating actor's explicit test-result read for 10 minutes; purpose-encrypted at rest. Sensitive destination names yield [hidden]. Absent from general call lists."
+          }
+        },
+        "required": [
+          "id",
+          "nodeKey",
+          "status",
+          "method",
+          "address",
+          "test",
+          "attempts",
+          "createdAt",
+          "mappings"
+        ]
+      },
+      "HttpCallList": {
+        "type": "object",
+        "properties": {
+          "calls": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HttpCall"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "calls",
+          "nextCursor"
+        ]
+      },
+      "HttpSigningStatus": {
+        "type": "object",
+        "properties": {
+          "canManage": {
+            "type": "boolean"
+          },
+          "hasSecret": {
+            "type": "boolean"
+          },
+          "previousUntil": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "canManage",
+          "hasSecret",
+          "previousUntil"
+        ]
+      },
+      "HttpSigningSecret": {
+        "type": "object",
+        "properties": {
+          "secret": {
+            "type": "string",
+            "pattern": "^whsec_",
+            "description": "Workspace signing key. Owner/admin explicit no-store disclosure only; never included in ordinary graph, call or metadata reads."
+          }
+        },
+        "required": [
+          "secret"
+        ]
+      },
+      "HttpContact": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "fullName",
+          "phone"
+        ]
+      },
+      "HttpContactPage": {
+        "type": "object",
+        "properties": {
+          "contacts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HttpContact"
+            },
+            "maxItems": 50
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "contacts",
+          "nextCursor"
+        ]
       }
     }
   }

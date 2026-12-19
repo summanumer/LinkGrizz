@@ -194,3 +194,35 @@ Identity/profile email is unchanged in this checkpoint; no email-change endpoint
 Verification updates identity.users.email_verified, reflected by trusted auth-context.
 Local/test capture writes ignored private runtime files; SMTP remains unimplemented.
 Non-local profiles fail mail operations safely. See checkpoints/CP06.md.
+
+## CP07 implemented multi-channel foundation
+
+V4 adds generic public.channels; whatsapp_config is now unique per channel, not per
+workspace. Conversations and broadcasts require a matching workspace channel.
+Messages inherit channel through conversation; contacts remain shared. New composite
+constraints reject foreign workspace references. Channel metadata uses member-read,
+admin-write RLS; stored provider credentials now require admin/owner read access.
+See docs/checkpoints/CP07_CHANNELS.md for migration, compatibility and remaining work.
+
+### V5 manual connection state
+
+Channel display/health and optimistic revision live in channels, readable as safe
+metadata by members. Meta app binding and encrypted token stay in whatsapp_config
+with admin/owner access. New GCM tokens use workspace/channel AAD; legacy ciphertext
+requires explicit replacement rather than silent import. Every channel mutation
+uses session, role revalidation, exact Origin and masked CSRF protection.
+
+## V6 workspace app and provider authentication
+
+meta_app_configs uses admin-only RLS and purpose/workspace-bound GCM app secrets
+and verify tokens. meta_app_status is an owner-executed security-barrier view with
+explicit membership filtering and no ciphertext. Its implementation must retain
+that membership predicate; security-barrier alone is not tenant authorization.
+
+meta_webhook_events grants raw payload access only to wc_worker; provider routes
+verify exact-body HMAC before trusting IDs. Received IDs must match the integration's
+stored account/app configuration. The short worker transaction serializes app-row
+receipt updates without lock upgrades, deduplicates exact raw bytes and commits
+before success. Missing database durability never produces a success acknowledgement.
+No Inbox processor exists yet; pending payload retention/semantic deduplication and
+disabled-channel handling must be specified with that next module.

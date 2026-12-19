@@ -1,3 +1,5 @@
+> Superseded by the user-selected navigation/minimal Home scope. See checkpoints/CP07.md. The options below are historical, not current implementation requirements.
+
 # CP07 — Dashboard and navigation priorities (proposal)
 
 Status: priority selection pending. No CP07 implementation authorized or started.

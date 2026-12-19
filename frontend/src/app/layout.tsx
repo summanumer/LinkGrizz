@@ -22,10 +22,10 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   title: {
-    default: "wacrm",
-    template: "%s — wacrm",
+    default: "WhatsApp Connect AI",
+    template: "%s — WhatsApp Connect AI",
   },
-  description: "Self-hostable CRM template for WhatsApp.",
+  description: "Your WhatsApp workspace.",
   robots: {
     index: false,
     follow: false,
@@ -41,8 +41,8 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#020617",
-  colorScheme: "dark light",
+  themeColor: "#f8fafc",
+  colorScheme: "light dark",
 };
 
 // Inline boot script — runs before React hydrates so the user's
