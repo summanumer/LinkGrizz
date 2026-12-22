@@ -1,8 +1,9 @@
 "use client";
 import Link from "next/link";
+import {BrandLogo} from "@/components/brand-logo";
 import {usePathname,useRouter} from "next/navigation";
 import {useLocale,useTranslations} from "next-intl";
-import {Home,Inbox,UsersRound,Send,Workflow,Sparkles,Moon,Sun,Languages,Settings,MessageCircle,LogOut} from "lucide-react";
+import {Home,Inbox,UsersRound,Send,Workflow,Sparkles,Moon,Sun,Languages,Settings,LogOut} from "lucide-react";
 import {persistWorkspaceLocale} from "@/lib/preferences";
 import {useTheme} from "@/hooks/use-theme";
 import {useAuth} from "@/hooks/use-auth";
@@ -21,7 +22,7 @@ export function Sidebar({onNavigate}:{onNavigate?:()=>void}){
  const name=user?.name??"";const initials=name.trim().split(/\s+/).slice(0,2).map(word=>word.charAt(0)).join("").toUpperCase()||"?";
  function language(code:string){persistWorkspaceLocale(code);router.refresh();}
  return <TooltipProvider delay={120}><div className="flex h-full min-h-0 flex-col items-center bg-[#111512] px-2 py-3 text-white">
-  <Tip label="Connect home"><Link href="/dashboard" prefetch={false} onClick={onNavigate} aria-label="Connect home" className="mb-5 flex size-10 shrink-0 items-center justify-center rounded-xl border border-white/10 text-[#6ee7b7] hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-[#6ee7b7]"><MessageCircle className="size-6" strokeWidth={1.7}/></Link></Tip>
+  <Tip label="LinkGrizz home"><Link href="/dashboard" prefetch={false} onClick={onNavigate} aria-label="LinkGrizz home" className="mb-5 flex size-10 shrink-0 items-center justify-center rounded-xl border border-white/10 text-[#6ee7b7] hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-[#6ee7b7]"><BrandLogo compact/></Link></Tip>
   <nav aria-label={t("navigation")} className="min-h-0 w-full flex-1 overflow-y-auto"><ul className="flex flex-col items-center gap-2">{workspaceNavigation.map(item=>{const Icon=icons[item.icon];const active=path===item.href||path.startsWith(item.href+"/");return <li key={item.key}><Tip label={t(item.key)}><Link href={item.href} prefetch={false} onClick={onNavigate} aria-label={t(item.key)} aria-current={active?"page":undefined} className={cn(control,active&&activeStyle)}><Icon className="size-5" strokeWidth={1.7}/><span className="sr-only">{t(item.key)}</span></Link></Tip></li>;})}</ul></nav>
   <div className="mt-3 flex w-full shrink-0 flex-col items-center gap-2 border-t border-white/10 pt-3">
    <Tip label={t(mode==="light"?"switchDark":"switchLight")}><button type="button" aria-label={t(mode==="light"?"switchDark":"switchLight")} className={control} onClick={toggleMode}>{mode==="light"?<Moon className="size-5" strokeWidth={1.7}/>:<Sun className="size-5" strokeWidth={1.7}/>}</button></Tip>

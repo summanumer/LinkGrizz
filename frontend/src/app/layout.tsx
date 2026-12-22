@@ -22,10 +22,10 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   title: {
-    default: "WhatsApp Connect AI",
-    template: "%s — WhatsApp Connect AI",
+    default: "LinkGrizz",
+    template: "%s — LinkGrizz",
   },
-  description: "Your WhatsApp workspace.",
+  description: "Unified messaging. Intelligent automation.",
   robots: {
     index: false,
     follow: false,

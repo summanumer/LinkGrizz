@@ -1921,14 +1921,14 @@
   },
   "SignupPage": {
     "passwordsMismatch": "Las contraseñas no coinciden",
-    "passwordTooShort": "La contraseña debe tener al menos 6 caracteres",
+    "passwordTooShort": "La contraseña debe tener al menos 8 caracteres",
     "checkEmailTitle": "Revisa tu correo",
     "checkEmailDesc": "Enviamos un enlace de confirmación a <strong>{email}</strong>. Revisa tu bandeja de entrada y haz clic en el enlace para verificar tu cuenta.",
     "backToSignIn": "Volver a iniciar sesión",
     "titleJoin": "Crear cuenta y unirse",
     "title": "Crear cuenta",
     "descJoin": "Verifica tu correo y luego acepta la invitación para unirte a tu equipo.",
-    "desc": "Empieza a usar la Plantilla de CRM para WhatsApp",
+    "desc": "Conecta mejor con tus clientes con LinkGrizz.",
     "fullNameLabel": "Nombre completo",
     "fullNamePlaceholder": "Juan Pérez",
     "emailLabel": "Correo electrónico",
@@ -2064,5 +2064,17 @@
   },
   "DashboardShell": {
     "loading": "Cargando..."
+  },
+  "AuthBrand": {
+    "eyebrow": "TUS CONVERSACIONES, CONECTADAS",
+    "headline": "Conversaciones que",
+    "headlineAccent": "impulsan tu negocio.",
+    "description": "Reúne las conversaciones con tus clientes y las automatizaciones en un solo espacio de trabajo.",
+    "workflow": "Un flujo conectado",
+    "incoming": "Nueva conversación",
+    "conversation": "Cada conexión empieza aquí.",
+    "reply": "Mantén la conversación en marcha",
+    "tagline": "Mensajería unificada. Automatización inteligente.",
+    "footer": "LinkGrizz. Un producto de Xponent99."
   }
 }

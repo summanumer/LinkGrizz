@@ -1933,14 +1933,14 @@
   },
   "SignupPage": {
     "passwordsMismatch": "Passwords do not match",
-    "passwordTooShort": "Password must be at least 6 characters",
+    "passwordTooShort": "Password must be at least 8 characters",
     "checkEmailTitle": "Check your email",
     "checkEmailDesc": "We've sent a confirmation link to <strong>{email}</strong>. Please check your inbox and click the link to verify your account.",
     "backToSignIn": "Back to sign in",
     "titleJoin": "Create account & join",
     "title": "Create account",
     "descJoin": "Verify your email, then accept the invitation to join your team.",
-    "desc": "Get started with CRM Template for WhatsApp",
+    "desc": "Build better customer connections with LinkGrizz.",
     "fullNameLabel": "Full name",
     "fullNamePlaceholder": "John Doe",
     "emailLabel": "Email",
@@ -2076,5 +2076,17 @@
   },
   "DashboardShell": {
     "loading": "Loading..."
+  },
+  "AuthBrand": {
+    "eyebrow": "YOUR CONVERSATIONS, CONNECTED",
+    "headline": "Conversations that",
+    "headlineAccent": "move business forward.",
+    "description": "Bring your customer conversations and automations together in one thoughtful workspace.",
+    "workflow": "A connected workflow",
+    "incoming": "New conversation",
+    "conversation": "Every connection starts here.",
+    "reply": "Keep the conversation moving",
+    "tagline": "Unified messaging. Intelligent automation.",
+    "footer": "LinkGrizz. A product of Xponent99."
   }
 }

@@ -1933,14 +1933,14 @@
   },
   "SignupPage": {
     "passwordsMismatch": "비밀번호가 일치하지 않습니다",
-    "passwordTooShort": "비밀번호는 6자 이상이어야 합니다",
+    "passwordTooShort": "비밀번호는 8자 이상이어야 합니다",
     "checkEmailTitle": "이메일을 확인하세요",
     "checkEmailDesc": "<strong>{email}</strong>로 확인 링크를 보냈습니다. 받은 편지함에서 링크를 클릭해 계정을 인증하세요.",
     "backToSignIn": "로그인으로 돌아가기",
     "titleJoin": "계정 만들고 참여하기",
     "title": "계정 만들기",
     "descJoin": "이메일을 인증한 뒤 초대를 수락해 팀에 참여하세요.",
-    "desc": "WhatsApp용 CRM Template을 시작하세요",
+    "desc": "LinkGrizz로 고객과 더 나은 관계를 만드세요.",
     "fullNameLabel": "이름",
     "fullNamePlaceholder": "홍길동",
     "emailLabel": "이메일",
@@ -2076,5 +2076,17 @@
   },
   "DashboardShell": {
     "loading": "불러오는 중..."
+  },
+  "AuthBrand": {
+    "eyebrow": "하나로 연결되는 대화",
+    "headline": "비즈니스를 성장시키는",
+    "headlineAccent": "대화의 시작.",
+    "description": "고객과의 대화와 자동화를 하나의 업무 공간에서 관리하세요.",
+    "workflow": "연결된 워크플로",
+    "incoming": "새로운 대화",
+    "conversation": "모든 연결은 여기서 시작됩니다.",
+    "reply": "대화를 이어가세요",
+    "tagline": "통합 메시징. 지능형 자동화.",
+    "footer": "LinkGrizz. Xponent99의 제품입니다."
   }
 }

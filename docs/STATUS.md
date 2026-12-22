@@ -148,3 +148,7 @@ Resume from docs/META_TEST_NUMBER_SETUP.md and this checkpoint. Keep the private
 
 ## Send HTTP request - completed locally, 7 December 2026
 Reference-style HTTP canvas step completed: method/address insertion, headers, contact/custom JSON, reply mappings, signing/rotation, subscriber testing, recent calls and Success/Failure branches. Core Java43 unit +113 integration, frontend20 unit and all6 browser journeys passed; production build/TypeScript passed, lint0 errors/60 inherited warnings. V13 applied after verified backup; Flyway13, identity5/public49, channel1 preserved. Local frontend3001/Java8081 and public ngrok health UP. Next V14; V1-V13 immutable. No commit/push/merge or original project/database changes. Full evidence and review instructions: docs/checkpoints/SEND_HTTP_REQUEST.md.
+
+
+## LinkGrizz auth UI - 21 December 2026
+Local login/signup refresh with the supplied LinkGrizz logo, navy/orange responsive layout, accessible form errors/headings, and updated workspace logo/title. Removed the checkpoint notice and connection-test control. Build/TypeScript, targeted lint, 20 unit tests, 6 transport browser tests and desktop/mobile mocked-form QA passed. Local preview: http://localhost:3001/login. No database/Java changes or deployment. See docs/checkpoints/LINKGRIZZ_AUTH_UI.md.

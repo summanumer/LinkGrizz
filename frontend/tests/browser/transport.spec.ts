@@ -9,8 +9,9 @@ test("existing login renders and reaches the backend through the same origin", a
   await page.goto("/login");
   await expect(page.locator("input[type=email]")).toBeVisible();
   await expect(page.locator("input[type=password]")).toBeVisible();
-  await page.getByRole("button", { name: "Test Java connection" }).click();
-  await expect(page.getByRole("status")).toHaveText("Java backend connected.");
+  await expect(page.getByRole("img", { name: "LinkGrizz", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Test Java connection" })).toHaveCount(0);
+  expect((await page.request.get("/api/health")).status()).toBe(200);
   expect(new URL(page.url()).pathname).toBe("/login");
   expect(errors).toEqual([]);
   await page.screenshot({ path: "../.cache/cp03-login.png", fullPage: true });
@@ -99,21 +100,12 @@ test("media bytes, range metadata and 401/403 statuses survive transport", async
   expect((await request.get("/api/cp03/unauthorized")).status()).toBe(401);
   expect((await request.get("/api/cp03/forbidden")).status()).toBe(403);
 });
-test("backend connection failure is visible without leaking diagnostics", async ({
-  page,
-  request,
-}) => {
-  await page.goto("/login");
+test("backend health failure remains observable through transport", async ({ request }) => {
   await request.get("http://127.0.0.1:18081/__control/down");
   try {
-    await page.getByRole("button", { name: "Test Java connection" }).click();
-    await expect(page.getByRole("status")).toHaveText(
-      "Java backend is unavailable. Try again shortly.",
-    );
-    await expect(
-      page.getByRole("button", { name: "Test Java connection" }),
-    ).toBeEnabled();
+    expect((await request.get("/api/health")).status()).toBeGreaterThanOrEqual(500);
   } finally {
     await request.get("http://127.0.0.1:18081/__control/up");
   }
+  expect((await request.get("/api/health")).status()).toBe(200);
 });
